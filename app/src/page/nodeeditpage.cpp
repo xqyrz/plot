@@ -125,7 +125,7 @@ NodeEditPage::NodeEditPage(QWidget* parent)
 
     try
     {
-        this->scene->load(this->scene->getDefaultConfigPath());
+        this->scene->load(this->scene->configName());
         auto indexes = _allIndexes();
         for (int index : indexes) {
             auto cfg = _loadConfig(index);
@@ -164,21 +164,21 @@ void NodeEditPage::_sceneLoaded()
         {
             try
             {
-                auto in_obj =(InterfaceBase*)(qvariant_cast<QObject*>(model.nodeData(cid.inNodeId,NodeRole::PlugPtr)));
-                auto out_obj =(InterfaceBase*)(qvariant_cast<QObject*>(model.nodeData(cid.outNodeId,NodeRole::PlugPtr)));
+                auto in_base =(qvariant_cast<BaseModel*>(model.nodeData(cid.inNodeId,NodeRole::PlugPtr)));
+                auto out_base =(qvariant_cast<BaseModel*>(model.nodeData(cid.outNodeId,NodeRole::PlugPtr)));
                 //qDebug() << "in:" << cid.inNodeId << in_obj << "out:" << cid.outNodeId << out_obj;
 
-                 if (!in_obj || !out_obj)
+                 if (!in_base || !out_base)
                 {
                     throw std::runtime_error(QString("connection skipped because obj is null; inNodeId=%1 outNodeId=%2")
-                                                 .arg(in_obj?in_obj->metaObject()->className():model.nodeData(cid.inNodeId,NodeRole::Type).toString())
-                                                 .arg(out_obj?out_obj->metaObject()->className():QString::number(cid.outNodeId))
+                                                 .arg(in_base?in_base->metaObject()->className():model.nodeData(cid.inNodeId,NodeRole::Type).toString())
+                                                 .arg(out_base?out_base->metaObject()->className():QString::number(cid.outNodeId))
                                                  .toStdString());
                 }
 
-                auto* in_base = dynamic_cast<InterfaceBase*>(in_obj);
-                auto* out_base = dynamic_cast<InterfaceBase*>(out_obj);
-                if (!in_base || !out_base)
+                auto in_obj = dynamic_cast<InterfaceBase*>(in_base->obj());
+                auto out_obj = dynamic_cast<InterfaceBase*>(out_base->obj());
+                if (!in_obj || !out_obj)
                 {
                     throw std::runtime_error(
                         QString("%1: connection skipped because obj is not InterfaceBase; inNodeId=%2 outNodeId=%3")
@@ -188,8 +188,8 @@ void NodeEditPage::_sceneLoaded()
                             .toStdString());
                 }
 
-                const char* in_slot = in_base->getSlot(cid.inPortIndex);
-                const char* out_signal = out_base->getSignal(cid.outPortIndex);
+                const char* in_slot = in_obj->getSlot(cid.inPortIndex);
+                const char* out_signal = out_obj->getSignal(cid.outPortIndex);
                // qDebug() << "out_signal:" << out_signal << "in_slot:" << in_slot;
                 if (!in_slot || !out_signal)
                 {

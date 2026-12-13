@@ -111,19 +111,19 @@ public:
                                                    QLatin1Char(' '));                   // 左侧补空格
         switch (type) {
         case QtDebugMsg:
-            formattedMessage.info +="[DEBUG] ";
+            formattedMessage.info +="[D] ";
             break;
         case QtInfoMsg:
-            formattedMessage.info += "[INFO ] ";
+            formattedMessage.info += "[I] ";
             break;
         case QtWarningMsg:
-            formattedMessage.info += "[WARN ] ";
+            formattedMessage.info += "[W] ";
             break;
         case QtCriticalMsg:
-            formattedMessage.info += "[ERROR] ";
+            formattedMessage.info += "[E] ";
             break;
         case QtFatalMsg:
-            formattedMessage.info += "[FAIL ] ";
+            formattedMessage.info += "[F] ";
             break;
         default:
             break;

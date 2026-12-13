@@ -76,7 +76,6 @@ public:
         IOInterfaceEnum,
     };
 signals:
-
     void signals_OUT_IO_TX(const PLUG::Frame&);
     void signals_OUT_IO_RX(const PLUG::Frame&);
     void signals_OUT_APP_TX(const PLUG::Frame&);

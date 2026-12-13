@@ -11,6 +11,7 @@ file(GLOB_RECURSE SRC_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/*.ui"
         "${CMAKE_CURRENT_SOURCE_DIR}/*.qrc"
 )
+list(FILTER SRC_FILES EXCLUDE REGEX "${CMAKE_CURRENT_SOURCE_DIR}/test_image/.*")
 add_executable(${PROJECT_NAME}
         ${SRC_FILES}
 )
