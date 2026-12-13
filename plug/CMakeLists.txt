@@ -2,7 +2,7 @@
 # 添加子目录
 #add_subdirectory(io)
 project(Plug)
-set(CMAKE_FOLDER "PLUG")
+
 if(BUILD_DEBUG_POSTFIX_D)
     set(CMAKE_DEBUG_POSTFIX "d")
     set(CMAKE_RELEASE_POSTFIX "")
@@ -28,13 +28,9 @@ include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${PLUG_INCLUDE_PATH}
 )
-
+#set(CMAKE_FOLDER "PLUG")
 add_subdirectory(io)
-
-
 add_subdirectory(ioapp)
-
-
 add_subdirectory(page)
 
 

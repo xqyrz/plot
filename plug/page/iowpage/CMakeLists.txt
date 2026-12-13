@@ -1,12 +1,15 @@
 ﻿cmake_minimum_required(VERSION 3.16)
 project(iowpage VERSION 0.1 LANGUAGES CXX)
 
+
 file(GLOB_RECURSE SRC_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
         "${CMAKE_CURRENT_SOURCE_DIR}/*.ui"
         "${CMAKE_CURRENT_SOURCE_DIR}/*.qrc"
 )
+# 排除 test_image 文件夹（及其下所有内容）
+list(FILTER SRC_FILES EXCLUDE REGEX "/test_image/")
 # 插件CMakeLists.txt
 # 编译时生成时间字符串
 string(TIMESTAMP BUILD_TIMESTAMP "%Y-%m-%d %H:%M:%S")
@@ -23,6 +26,8 @@ add_library(${PROJECT_NAME} SHARED
         ${PlugBase_SRC_FILES}
         ${PAGE_SRC_FILES}
         ${SRC_FILES}
+        # ---- 消息总线：iomsg.h 为 header-only（nng + QJson），无需 .pb.cc ----
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 #add_executable(${IOPAGE}
 #                ${SRC_FILES}
@@ -32,17 +37,22 @@ target_include_directories(${PROJECT_NAME}
         PUBLIC
         ${IO_PATH}
         ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_SOURCE_DIR}/common/bus
+        ${CMAKE_SOURCE_DIR}/lib/nng/include
 )
 
 target_link_libraries(${PROJECT_NAME}
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Widgets
-        protobuf::libprotobuf
+        nng
         #mdb::mdb
 )
 
-
-
+message("CMAKE_FOLDER:${CMAKE_FOLDER}")
+target_compile_definitions(${PROJECT_NAME}
+        PRIVATE
+        PROJECT_NAME="${APP_NAME}"
+)
 
 #if(WIN32)
 #    target_link_libraries(${JLINKARM} ws2_32 mswsock)
@@ -72,6 +82,5 @@ install(TARGETS ${PROJECT_NAME}
 #target_link_libraries(${PROJECT_NAME}test
 #        Qt${QT_VERSION_MAJOR}::Core
 #        Qt${QT_VERSION_MAJOR}::Widgets
-#        protobuf::libprotobuf
-#
+#        nng
 #)

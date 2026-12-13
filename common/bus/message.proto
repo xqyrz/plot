@@ -20,3 +20,45 @@ message IoConfig{
   string own_dev=3; //自己
   string own_ch=4;
 }
+
+// ==================== 消息总线：IOInterface 数据快照 ====================
+
+// 单个 IOInterface 实例的属性快照（不跨 DLL 传裸指针，只传值）
+message IOObjInfo {
+  uint64 ptr         = 1;  // 对象地址（仅作稳定标识，禁止跨模块解引用）
+  string name        = 2;  // getName()
+  int32  type        = 3;  // getType()
+  int32  status      = 4;  // PLUG::STATUS: 0=OPEN, 1=CLOSE, 2=FAIL
+  string status_text = 5;  // OPEN / CLOSE / FAIL
+  string dev         = 6;  // config.dev
+  string ch          = 7;  // config.ch
+  string own_dev     = 8;  // config.own_dev
+  string own_ch      = 9;  // config.own_ch
+  int32  read_count  = 10;
+  int32  write_count = 11;
+  int32  error_count = 12;
+}
+
+// 主动获取请求（REQ/REP）：插件 -> app
+message IOQuery {
+  int32 reserved = 1;  // 预留：0=拉取全部
+}
+
+// 主动获取响应：app -> 插件
+message IOQueryResult {
+  repeated IOObjInfo objects = 1;
+  int64  timestamp = 2;
+}
+
+// 订阅发布事件（PUB/SUB）：app -> 插件
+message IOEvent {
+  enum Kind {
+    STATUS_CHANGED = 0;  // 某实例状态变化
+    LIST_CHANGED   = 1;  // 实例数量/列表变化
+  }
+  Kind kind       = 1;
+  uint64 ptr      = 2;  // 关联的实例地址
+  string name     = 3;
+  int32  status   = 4;
+  string status_text = 5;
+}

@@ -132,6 +132,22 @@ ManageInterface* ManageInterface::instance(QObject* parent)
     static ManageInterface instance(parent);
     return &instance;
 }
+
+QList<IOInterface*> ManageInterface::scanIOInterfaces() const
+{
+    QList<IOInterface*> result;
+    if (!dataFlowGraphModel) return result;
+
+    const auto ids = dataFlowGraphModel->allNodeIds();
+    for (auto id : ids) {
+        auto* node = qvariant_cast<BaseModel*>(dataFlowGraphModel->nodeData(id, NodeRole::PlugPtr));
+        if (!node || node->type() != BaseModel::IO_TYPE) continue;
+        if (auto* io = dynamic_cast<IOInterface*>(node->obj())) {
+            result.append(io);
+        }
+    }
+    return result;
+}
 void ManageInterface::addPlug( QPluginLoader* pluginLoader)
 {
     auto plugData = dealPlug(pluginLoader);

@@ -20,6 +20,9 @@ add_executable(${APP_NAME} ${SRC_FILES}
         ../common/plug/io/iointerface.h
         ../common/plug/interfacebase.h
         ../common/plug/interfacebase.cpp
+        # ---- 进程内消息总线（nng + JSON，iomsg.h 为 header-only，无需 .pb.cc）----
+        ${BUS_PATH}/iomsg.h
+        ${BUS_PATH}/iobusmanager.cpp
 )
 
 target_link_libraries(${APP_NAME}
@@ -35,12 +38,15 @@ target_link_libraries(${APP_NAME}
         QtPropertyBrower
         mdb::mdb
         ${IO_LIB}
+        nng
 )
 target_include_directories(${APP_NAME}
         PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${IO_PATH}
         ${IOAPP_PATH}
+        ${CMAKE_SOURCE_DIR}/common/bus
+        ${CMAKE_SOURCE_DIR}/lib/nng/include
 )
 target_compile_definitions(${APP_NAME}
         PRIVATE

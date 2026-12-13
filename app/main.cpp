@@ -7,6 +7,7 @@
 #include "SRC/log/sflogger.hpp"
 #include "interface/manageinterface.h"
 #include "mainwindow.h"
+#include "../common/bus/iobusmanager.h"
 Q_DECLARE_METATYPE(QList<PLUG::Frame>)
 int main(int argc, char *argv[]) {
     qputenv("QT_WIN_DEBUG_CONSOLE", "attach");
@@ -30,6 +31,15 @@ int main(int argc, char *argv[]) {
     QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication a(argc, argv);
     ManageInterface::instance();
+
+    // 启动进程内消息总线：注入 IOInterface 扫描器并开启 topic 路由器（broker）。
+    // 各节点通过 pub/sub 按 topic 通信；并存保留原有 MDB + fun(IOOBJS) 机制。
+    auto* bus = IOBusManager::instance();
+    bus->setIOScanner([]() -> QList<IOInterface*> {
+        return ManageInterface::instance()->scanIOInterfaces();
+    });
+    bus->start();
+
     MainWindow w;
     w.show();
 

@@ -94,7 +94,7 @@ NodeId DataFlowGraphModel::addNode(QString const nodeType)
                 &DataFlowGraphModel::portsInserted);
 
         connect(model.get(),&NodeDelegateModel::configClicked,
-                this,[newId,this](NodeDelegateModel* node)
+                this,[newId,this](NodeDelegateModel* /*node*/)
                 {
                     Q_EMIT configClicked(newId);
                 }

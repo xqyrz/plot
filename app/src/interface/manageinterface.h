@@ -53,6 +53,9 @@ public:
     const QList<PlugData>& getPlugs()const {return plugs;}
     QtNodes::DataFlowGraphModel* model()const{return dataFlowGraphModel;};
     QList<QWidget*> wigets()const ;
+    // 扫描当前节点图中所有已实例化的 IOInterface（供消息总线数据管理类使用）
+    QList<IOInterface*> scanIOInterfaces() const;
+
 signals:
     void configClicked(BaseModel* node);
 private:

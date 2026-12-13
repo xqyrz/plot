@@ -4,3 +4,11 @@
 QDEBUG 打印配置：QT_ASSUME_STDERR_HAS_CONSOLE=1
 
 Get-Process -Name "app" -ErrorAction SilentlyContinue | Stop-Process -Force
+
+
+# 架构
+
+## 插件系统
+
+### 消息系统
+

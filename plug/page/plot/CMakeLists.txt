@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(plotpage VERSION 0.1 LANGUAGES CXX)
 
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O1")
-set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O1")
+#set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O1")
+#set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O1")
 add_definitions(-DQCUSTOMPLOT_USE_OPENGL)
 
 file(GLOB_RECURSE SRC_FILES
@@ -41,7 +41,7 @@ target_link_libraries(${PROJECT_NAME}
         Qt${QT_VERSION_MAJOR}::PrintSupport
         Qt${QT_VERSION_MAJOR}::OpenGL
         ${OPENGL_LIB}
-        mdb::mdb
+        #mdb::mdb
 )
 
 

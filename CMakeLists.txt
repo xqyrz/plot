@@ -100,7 +100,7 @@ endfunction()
 
 message("CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH}")
 set(Protobuf_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/common/bus/protoc")
-find_package(Protobuf REQUIRED)
+#find_package(Protobuf REQUIRED)
 #if (Protobuf_FOUND)
 #    message(STATUS "Protobuf found: ${Protobuf_VERSION}")
 #    message(STATUS "Protobuf include dir: ${Protobuf_INCLUDE_DIRS}")
