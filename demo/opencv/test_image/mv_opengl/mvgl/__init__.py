@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""mvgl — OpenGL 工業視覺標靶生成庫。"""
+"""mvgl — OpenGL 工业视觉标靶生成库。"""
 from .context import GLRenderer
 from . import shaders, targets, sensor, pngio, color
 

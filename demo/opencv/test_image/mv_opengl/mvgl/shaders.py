@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""所有圖案的 GLSL fragment shader。每個圖案都在像素空間解析式生成。"""
+"""所有图案的 GLSL fragment shader。每个图案都在像素空间解析式生成。"""
 
-# 共用片段：把 gl_FragCoord 轉成「圖像座標」（y 向下、左上原點、以最終圖像像素計）
+# 共用片段：把 gl_FragCoord 转成“图像座标”（y 向下、左上原点、以最终图像像素计）
 COMMON = """
 #version 330 core
 uniform vec2  u_res;    // 帧缓冲实际分辨率（含超取样）
@@ -24,21 +24,21 @@ float srgb2lin(float c) {
 """
 # ── 24 色卡 ────────────────────────────────────────────────
 COLORCHECKER = COMMON + """
-uniform vec3  u_patches[24];   // 線性 RGB
+uniform vec3  u_patches[24];   // 线性 RGB
 uniform vec2  u_grid;          // (4, 6)
-uniform float u_pad;           // 色塊內縮（相對單元邊長）
-uniform vec3  u_card;          // 卡紙/邊框顏色（線性）
-uniform vec3  u_frame;         // 色塊之間的分隔線顏色
+uniform float u_pad;           // 色块内缩（相对单元边长）
+uniform vec3  u_card;          // 卡纸/边框颜色（线性）
+uniform vec3  u_frame;         // 色块之间的分隔线颜色
 
 void main() {
     vec2 uv = img_uv();
     vec2 g  = uv * u_grid;
     ivec2 c = ivec2(floor(g));
-    vec2 f  = fract(g);                     // 單元內 0..1
+    vec2 f  = fract(g);                     // 单元内 0..1
     int idx = clamp(c.y * int(u_grid.x) + c.x, 0, 23);
 
     vec3 col = u_card;
-    // 單元內縮後才是色塊
+    // 单元内缩后才是色块
     if (f.x > u_pad && f.x < 1.0 - u_pad && f.y > u_pad && f.y < 1.0 - u_pad)
         col = u_patches[idx];
 
@@ -46,12 +46,12 @@ void main() {
 }
 """
 
-# ── 棋盤格 ────────────────────────────────────────────────
+# ── 棋盘格 ────────────────────────────────────────────────
 CHESSBOARD = COMMON + """
-uniform vec2  u_cells;      // (橫向方格數, 縱向方格數)
-uniform vec2  u_margin;     // 白邊占全圖比例 (x, y)
+uniform vec2  u_cells;      // (横向方格数, 纵向方格数)
+uniform vec2  u_margin;     // 白边占全图比例 (x, y)
 uniform float u_invert;     // 0: 左上黑  1: 左上白
-uniform float u_bg;         // 白邊亮度（線性）
+uniform float u_bg;         // 白边亮度（线性）
 
 void main() {
     vec2 uv = img_uv();
@@ -68,13 +68,13 @@ void main() {
 }
 """
 
-# ── 非對稱圓點陣列（OpenCV findCirclesGrid ASYMMETRIC_GRID 用） ──
+# ── 非对称圆点阵列（OpenCV findCirclesGrid ASYMMETRIC_GRID 用） ──
 CIRCLE_GRID = COMMON + """
-uniform vec2  u_count;     // (每列圓點數, 列數)
-uniform float u_spacing;   // 相鄰圓心間距（像素）
-uniform float u_radius;    // 圓半徑（像素）
-uniform vec2  u_origin;    // 第一個圓心（像素，圖像座標）
-uniform float u_stagger;   // 奇數列橫向偏移（間距倍數，典型 0.5）
+uniform vec2  u_count;     // (每列圆点数, 列数)
+uniform float u_spacing;   // 相邻圆心间距（像素）
+uniform float u_radius;    // 圆半径（像素）
+uniform vec2  u_origin;    // 第一个圆心（像素，图像座标）
+uniform float u_stagger;   // 奇数列横向偏移（间距倍数，典型 0.5）
 uniform float u_bg;        // 背景亮度
 
 void main() {
@@ -94,9 +94,9 @@ void main() {
 }
 """
 
-# ── 西門子星（對焦 / 極限解析度） ────────────────────────
+# ── 西门子星（对焦 / 极限分辨率） ────────────────────────
 SIEMENS_STAR = COMMON + """
-uniform float u_spokes;    // 扇形數（偶數較好）
+uniform float u_spokes;    // 扇形数（偶数较好）
 uniform vec2  u_center;
 uniform float u_radius;
 uniform float u_bg;
@@ -113,11 +113,11 @@ void main() {
 }
 """
 
-# ── 階梯灰卡 ────────────────────────────────
+# ── 阶梯灰卡 ────────────────────────────────
 GRAY_WEDGE = COMMON + """
-uniform float u_steps;     // 級數
-uniform float u_srgb;      // 1: 級值以 sRGB 編碼定義（相機感測器評測常用）
-uniform float u_vertical;  // 1: 縱向排列
+uniform float u_steps;     // 级数
+uniform float u_srgb;      // 1: 级值以 sRGB 编码定义（相机感测器评测常用）
+uniform float u_vertical;  // 1: 纵向排列
 
 void main() {
     vec2 uv = img_uv();
@@ -129,15 +129,15 @@ void main() {
 }
 """
 
-# ── 斜邊靶（MTF / SFR）：白底上一個旋轉 5° 的黑方塊 ─────────
+# ── 斜边靶（MTF / SFR）：白底上一个旋转 5° 的黑方块 ─────────
 SLANTED_EDGE = COMMON + """
-uniform float u_angle;     // 方塊旋轉角（度，典型 5°~7°）
-uniform float u_half;      // 方塊半邊長（相對 min(w,h) 的比例）
+uniform float u_angle;     // 方块旋转角（度，典型 5°~7°）
+uniform float u_half;      // 方块半边长（相对 min(w,h) 的比例）
 
 void main() {
     vec2 p = img_pos() - img_size() * 0.5;
     float a = radians(u_angle);
-    // 旋轉回方塊自身座標
+    // 旋转回方块自身座标
     vec2 r = vec2(p.x * cos(a) + p.y * sin(a),
                   -p.x * sin(a) + p.y * cos(a));
     float s = u_half * min(img_size().x, img_size().y);
@@ -146,9 +146,9 @@ void main() {
 }
 """
 
-# ── 區域板 / 啁啾（解析度與摩爾紋測試） ───────────────────
+# ── 区域板 / 啁啾（分辨率与摩尔纹测试） ───────────────────
 ZONE_PLATE = COMMON + """
-uniform float u_k;       // 相位係數：頻率隨半徑平方增加
+uniform float u_k;       // 相位系数：频率随半径平方增加
 uniform vec2  u_center;
 uniform float u_bg;
 
@@ -160,13 +160,13 @@ void main() {
 }
 """
 
-# ── 純色 / 平場（暗角、白平衡、壞點校正） ────────────────
+# ── 纯色 / 平场（暗角、白平衡、坏点校正） ────────────────
 FLAT_FIELD = COMMON + """
 uniform vec3 u_color;
 void main() { f_color = vec4(u_color, 1.0); }
 """
 
-# ── 隨機點陣（幾何畸變 / 特徵點密度測試） ────────────────
+# ── 随机点阵（几何畸变 / 特征点密度测试） ────────────────
 RANDOM_DOTS = COMMON + """
 uniform float u_density;   // 每平方像素密度
 uniform float u_radius;
@@ -181,7 +181,7 @@ float hash21(vec2 p) {
 
 void main() {
     vec2 p = img_pos();
-    // 用最近格點抖動做「看起來隨機、但可重現」的點陣
+    // 用最近格点抖动做“看起来随机、但可重现”的点阵
     vec2 cell = floor(p / (u_radius * 4.0));
     float h = hash21(cell);
     vec2 c = (cell + 0.5 + 0.6 * vec2(hash21(cell + 7.1), hash21(cell + 13.7)) - 0.3) * u_radius * 4.0;

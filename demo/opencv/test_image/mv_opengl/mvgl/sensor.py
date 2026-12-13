@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""感測器模擬：理想線性 RGB -> Bayer RAW（含雜訊、黑電平、位元深度）。
+"""感测器模拟：理想线性 RGB -> Bayer RAW（含噪声、黑电平、位元深度）。
 
-用途：給 ISP / 去馬賽克 / 白平衡 / 壞點校正 演算法提供可重現的測試輸入。
+用途：给 ISP / 去马赛克 / 白平衡 / 坏点校正 算法提供可重现的测试输入。
 """
 import json
 import os
@@ -11,14 +11,14 @@ import numpy as np
 CFA_PATTERNS = {
     # (dy, dx) -> 通道索引 0=R 1=G 2=B
     "RGGB": ((0, 0), (0, 1), (1, 0), (1, 1)),
-    "BGGR": None,  # 由 RGGB 推導
+    "BGGR": None,  # 由 RGGB 推导
     "GRBG": None,
     "GBRG": None,
 }
 
 
 def cfa_layout(cfa="RGGB"):
-    """回傳 2x2 陣列，元素為通道索引 (R=0,G=1,B=2)。"""
+    """回传 2x2 阵列，元素为通道索引 (R=0,G=1,B=2)。"""
     base = np.array([[0, 1], [1, 2]], dtype=np.int8)  # RGGB
     cfa = cfa.upper()
     if cfa == "RGGB":
@@ -33,7 +33,7 @@ def cfa_layout(cfa="RGGB"):
 
 
 def mosaic(rgb_linear, cfa="RGGB"):
-    """(H,W,3) -> (H,W) 單通道馬賽克。"""
+    """(H,W,3) -> (H,W) 单通道马赛克。"""
     lay = cfa_layout(cfa)
     H, W = rgb_linear.shape[:2]
     out = np.empty((H, W), dtype=np.float32)
@@ -45,7 +45,7 @@ def mosaic(rgb_linear, cfa="RGGB"):
 
 
 def add_vignetting(img, strength=0.35, power=2.0):
-    """鏡頭暗角（cos^4 近似）。"""
+    """镜头暗角（cos^4 近似）。"""
     H, W = img.shape[:2]
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     cx, cy = (W - 1) / 2.0, (H - 1) / 2.0
@@ -65,7 +65,7 @@ def simulate_raw(rgb_linear,
                  shot_noise=True,
                  vignetting=0.0,
                  seed=0):
-    """回傳 (raw_uint16, meta_dict)。"""
+    """回传 (raw_uint16, meta_dict)。"""
     rng = np.random.default_rng(seed)
     x = np.asarray(rgb_linear, dtype=np.float32) * float(exposure)
     x = x * np.asarray(wb_gains, dtype=np.float32)
@@ -104,7 +104,7 @@ def simulate_raw(rgb_linear,
 
 
 def demosaic(mosaic_img, cfa="RGGB"):
-    """極簡雙線性去馬賽克（僅供預覽 / 檢查用，不是量產級 ISP）。"""
+    """极简双线性去马赛克（仅供预览 / 检查用，不是量产级 ISP）。"""
     lay = cfa_layout(cfa)
     H, W = mosaic_img.shape
     img = mosaic_img.astype(np.float32)
@@ -118,7 +118,7 @@ def demosaic(mosaic_img, cfa="RGGB"):
     for ch in range(3):
         m = masks[:, :, ch].astype(np.float32)
         v = np.where(masks[:, :, ch], img, 0.0)
-        # 3x3 可分離盒式濾波（歸一化到實際樣本數）
+        # 3x3 可分离盒式滤波（归一化到实际样本数）
         k = np.array([1.0, 2.0, 1.0], dtype=np.float32)
         den = m.copy()
         num = v.copy()
@@ -140,7 +140,7 @@ def _conv1d(a, k, axis):
 
 
 def save_raw(path, raw, meta):
-    """存成 .raw（uint16 LE）+ 同名 .json 元資料。"""
+    """存成 .raw（uint16 LE）+ 同名 .json 元资料。"""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     raw.astype("<u2").tofile(path)
     meta_path = os.path.splitext(path)[0] + ".json"

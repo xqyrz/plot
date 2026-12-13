@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""一次生成全套標靶（含 RAW 樣本），輸出到 ./output。
+"""一次生成全套标靶（含 RAW 样本），输出到 ./output。
 
     python gen_all.py
-    python gen_all.py --quick      # 小尺寸，只為驗證環境
+    python gen_all.py --quick      # 小尺寸，只为验证环境
 """
 import argparse
 import os
@@ -44,7 +44,7 @@ def main():
     ap.add_argument("--out", default="output")
     args = ap.parse_args()
     run(QUICK if args.quick else FULL, args.out)
-    print("\n完成，檔案在:", os.path.join(HERE, args.out))
+    print("\n完成，档案在:", os.path.join(HERE, args.out))
 
 
 if __name__ == "__main__":

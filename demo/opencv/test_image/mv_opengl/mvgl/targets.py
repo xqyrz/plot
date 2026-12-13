@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""各種標靶的高階生成介面：算好參數 -> 丟給 GPU -> 輸出線性影像。"""
+"""各种标靶的高阶生成界面：算好参数 -> 丢给 GPU -> 输出线性影像。"""
 import json
 import os
 
@@ -21,7 +21,7 @@ def renderer():
 
 
 def finish(img_linear, bit_depth=8, encode="srgb", dither=True, seed=0):
-    """線性影像 -> 可存檔陣列。encode: 'srgb'（顯示/列印）或 'linear'（量測用）。"""
+    """线性影像 -> 可存档阵列。encode: 'srgb'（显示/打印）或 'linear'（量测用）。"""
     from .color import linear_to_srgb
     img = np.clip(img_linear, 0.0, 1.0)
     if encode == "srgb":
@@ -50,10 +50,10 @@ def colorchecker(patch_px=320, pad=0.045, ssaa=4, grid=(4, 6)):
     names, lin = colorchecker_linear()
     w = grid[0] * patch_px
     h = grid[1] * patch_px
-    # 卡紙（深灰）與色塊間的分隔線
+    # 卡纸（深灰）与色块间的分隔线
     uniforms = {
         "u_res": (float(w), float(h)),
-        "u_patches": lin.reshape(-1),          # vec3[24] 攤平
+        "u_patches": lin.reshape(-1),          # vec3[24] 摊平
         "u_grid": (float(grid[0]), float(grid[1])),
         "u_pad": float(pad),
         "u_card": (0.045, 0.045, 0.048),
@@ -68,12 +68,12 @@ def colorchecker(patch_px=320, pad=0.045, ssaa=4, grid=(4, 6)):
         "pad_ratio": pad,
         "patch_order": names,
         "srgb8_values": [list(map(int, v)) for _, v in COLORCHECKER_24],
-        "note": "色塊以標準 sRGB 標稱值轉線性後渲染；輸出 PNG 再經 sRGB 編碼，故 8bit 值≈標稱值。",
+        "note": "色块以标准 sRGB 标称值转线性后渲染；输出 PNG 再经 sRGB 编码，故 8bit 值≈标称值。",
     }
     return img, meta
 
 
-# ───────────────────────── 棋盤格 ─────────────────────────
+# ───────────────────────── 棋盘格 ─────────────────────────
 def chessboard(cols=10, rows=7, square_px=120, margin_squares=1, ssaa=4, invert=False):
     sq = int(square_px)
     m = int(margin_squares) * sq
@@ -94,12 +94,12 @@ def chessboard(cols=10, rows=7, square_px=120, margin_squares=1, ssaa=4, invert=
         "square_px": sq,
         "margin_px": m,
         "inner_corners": [cols - 1, rows - 1],
-        "note": "內角點 = (方格數-1)；列印時整板物理尺寸 = 邊長 × 方格數。",
+        "note": "内角点 = (方格数-1)；打印时整板物理尺寸 = 边长 × 方格数。",
     }
     return img, meta
 
 
-# ───────────────────── 非對稱圓點陣列 ─────────────────────
+# ───────────────────── 非对称圆点阵列 ─────────────────────
 def circle_grid(cols=11, rows=8, spacing=64, radius_ratio=0.42, margin_cells=1.0, ssaa=4):
     sp = float(spacing)
     rad = sp * radius_ratio
@@ -128,7 +128,7 @@ def circle_grid(cols=11, rows=8, spacing=64, radius_ratio=0.42, margin_cells=1.0
     return img, meta
 
 
-# ───────────────────── 西門子星 / 灰階 / 斜邊 ─────────────────────
+# ───────────────────── 西门子星 / 灰阶 / 斜边 ─────────────────────
 def siemens_star(size=1600, spokes=72, radius_ratio=0.46, ssaa=4):
     s = int(size)
     uniforms = {

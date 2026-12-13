@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""生成 Bayer RAW 圖（模擬工業/機器視覺感測器輸出）——OpenGL 渲染 + 感測器建模。
+"""生成 Bayer RAW 图（模拟工业/机器视觉感测器输出）——OpenGL 渲染 + 感测器建模。
 
-流程：GPU 渲染理想線性場景 → 白平衡增益 → 曝光 → (可選)暗角 →
-      貝爾馬賽克 → 光子散粒噪聲 + 讀出噪聲 → 黑電平/位元深度量化 → .raw
+流程：GPU 渲染理想线性场景 → 白平衡增益 → 曝光 → (可选)暗角 →
+      贝尔马赛克 → 光子散粒噪声 + 读出噪声 → 黑电平/位元深度量化 → .raw
 
-輸出：
-    *.raw            純二進位 uint16（little-endian，無標頭）
-    *.json           元資料（CFA 排列、黑/白電平、位深、WB 增益…）
-    *_preview.png    去馬賽克後的預覽（僅供目視，不是 ISP 成品）
+输出：
+    *.raw            纯二进制 uint16（little-endian，无标头）
+    *.json           元资料（CFA 排列、黑/白电平、位深、WB 增益…）
+    *_preview.png    去马赛克后的预览（仅供目视，不是 ISP 成品）
 
-範例
+范例
 ----
     python gen_raw.py --target colorchecker --bits 12 --cfa RGGB --wb 2.0 1.0 1.55
     python gen_raw.py --input output/chessboard_10x7_sq120.png --bits 10 --vignette 0.4
@@ -29,7 +29,7 @@ def load_png_linear(path, encode="srgb"):
     from PIL import Image
     im = Image.open(path)
     arr = np.asarray(im)
-    if arr.ndim == 2:                       # 灰階
+    if arr.ndim == 2:                       # 灰阶
         arr = np.repeat(arr[:, :, None], 3, axis=2)
     arr = arr[:, :, :3].astype(np.float64)
     maxv = 65535.0 if arr.max() > 255 else 255.0
@@ -51,7 +51,7 @@ def render_preset(name, size=None):
     else:
         raise SystemExit("未知 preset: %s" % name)
 
-    if size:  # 最近鄰縮放到目標感測器解析度
+    if size:  # 最近邻缩放到目标感测器分辨率
         h, w = size
         yy = (np.arange(h) * img.shape[0] // h).clip(0, img.shape[0] - 1)
         xx = (np.arange(w) * img.shape[1] // w).clip(0, img.shape[1] - 1)
@@ -62,24 +62,24 @@ def render_preset(name, size=None):
 def main():
     ap = argparse.ArgumentParser(description="Bayer RAW 生成器")
     src = ap.add_mutually_exclusive_group(required=True)
-    src.add_argument("--input", help="輸入 PNG（sRGB 或 16bit）")
+    src.add_argument("--input", help="输入 PNG（sRGB 或 16bit）")
     src.add_argument("--target", choices=["colorchecker", "chessboard", "siemens", "gray_wedge"],
-                     help="直接由 GPU 渲染預設場景")
+                     help="直接由 GPU 渲染预设场景")
     ap.add_argument("--input-encode", default="srgb", choices=["srgb", "linear"])
-    ap.add_argument("--size", type=int, nargs=2, metavar=("W", "H"), help="輸出解析度（裁切/縮放）")
+    ap.add_argument("--size", type=int, nargs=2, metavar=("W", "H"), help="输出分辨率（裁切/缩放）")
     ap.add_argument("--cfa", default="RGGB", choices=["RGGB", "BGGR", "GRBG", "GBRG"])
     ap.add_argument("--bits", type=int, default=12, choices=[8, 10, 12, 14, 16])
-    ap.add_argument("--black", type=int, default=64, help="黑電平（code value）")
-    ap.add_argument("--full-well", type=float, default=12000.0, help="滿阱電子數")
-    ap.add_argument("--read-noise", type=float, default=2.0, help="讀出噪聲 (e-)")
+    ap.add_argument("--black", type=int, default=64, help="黑电平（code value）")
+    ap.add_argument("--full-well", type=float, default=12000.0, help="满阱电子数")
+    ap.add_argument("--read-noise", type=float, default=2.0, help="读出噪声 (e-)")
     ap.add_argument("--no-shot-noise", action="store_true")
     ap.add_argument("--wb", type=float, nargs=3, default=(1.0, 1.0, 1.0), metavar=("R", "G", "B"))
     ap.add_argument("--exposure", type=float, default=1.0)
-    ap.add_argument("--vignette", type=float, default=0.0, help="暗角強度 0~1")
-    ap.add_argument("--gain", type=float, default=1.0, help="ISO 增益（乘在 code 上，等於類比增益）")
+    ap.add_argument("--vignette", type=float, default=0.0, help="暗角强度 0~1")
+    ap.add_argument("--gain", type=float, default=1.0, help="ISO 增益（乘在 code 上，等于类比增益）")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--preview-max", type=int, default=1200, help="預覽長邊上限（像素，0=原始尺寸）")
-    ap.add_argument("--name", default=None, help="輸出檔名前綴")
+    ap.add_argument("--preview-max", type=int, default=1200, help="预览长边上限（像素，0=原始尺寸）")
+    ap.add_argument("--name", default=None, help="输出档名前缀")
     ap.add_argument("--out", default="output")
     args = ap.parse_args()
 
@@ -114,7 +114,7 @@ def main():
     meta["file"] = os.path.basename(raw_path)
     sensor.save_raw(raw_path, raw, meta)
 
-    # 預覽：去馬賽克 + 還原 WB/曝光 + sRGB 編碼（僅供目視檢查，不是 ISP 成品）
+    # 预览：去马赛克 + 还原 WB/曝光 + sRGB 编码（仅供目视检查，不是 ISP 成品）
     lin = (raw.astype(np.float32) - meta["black_level"]) / float(meta["white_level"] - meta["black_level"])
     rgb = sensor.demosaic(np.clip(lin, 0, 1), args.cfa)
     wb = np.array(args.wb, dtype=np.float32).reshape(1, 1, 3)
@@ -131,12 +131,12 @@ def main():
     prev_path = os.path.join(args.out, base + "_preview.png")
     write_png(prev_path, srgb8, bit_depth=8, compress=3)
 
-    print("CFA=%s  %dx%d  %dbit  黑電平=%d 白電平=%d"
+    print("CFA=%s  %dx%d  %dbit  黑电平=%d 白电平=%d"
           % (meta["cfa"], meta["width"], meta["height"], meta["bit_depth"],
              meta["black_level"], meta["white_level"]))
-    print("已輸出:", raw_path, "(%d bytes)" % os.path.getsize(raw_path))
-    print("已輸出:", os.path.splitext(raw_path)[0] + ".json")
-    print("已輸出:", prev_path)
+    print("已输出:", raw_path, "(%d bytes)" % os.path.getsize(raw_path))
+    print("已输出:", os.path.splitext(raw_path)[0] + ".json")
+    print("已输出:", prev_path)
 
 
 if __name__ == "__main__":

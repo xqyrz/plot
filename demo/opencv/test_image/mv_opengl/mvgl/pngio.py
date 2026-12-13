@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""極簡 PNG 寫入器：支援 8/16bit、RGB/灰階，不依賴第三方庫。
+"""极简 PNG 写入器：支援 8/16bit、RGB/灰阶，不依赖第三方库。
 
-工業相機評測常用 16bit 無損圖，PIL 對 16bit RGB 支援不佳，
-這裡直接按 PNG 規格（IHDR + IDAT + IEND）寫檔。
+工业相机评测常用 16bit 无损图，PIL 对 16bit RGB 支援不佳，
+这里直接按 PNG 规格（IHDR + IDAT + IEND）写档。
 """
 import struct
 import zlib
@@ -16,9 +16,9 @@ def _chunk(tag: bytes, data: bytes) -> bytes:
 
 
 def write_png(path, arr, bit_depth=8, dpi=None, compress=9):
-    """arr: (H,W) 灰階 或 (H,W,3) RGB，可為 uint8 / uint16 / float(0..1)。
+    """arr: (H,W) 灰阶 或 (H,W,3) RGB，可为 uint8 / uint16 / float(0..1)。
 
-    compress: zlib 壓縮等級 0(不壓縮/最快) ~ 9(最小)。含噪聲的大圖建議用 1~3。
+    compress: zlib 压缩等级 0(不压缩/最快) ~ 9(最小)。含噪声的大图建议用 1~3。
     """
     arr = np.asarray(arr)
     if arr.dtype == np.float32 or arr.dtype == np.float64:
@@ -34,11 +34,11 @@ def write_png(path, arr, bit_depth=8, dpi=None, compress=9):
         arr = arr[:, :, None]
         color_type = 0
     else:
-        raise ValueError("不支援的陣列形狀: %r" % (arr.shape,))
+        raise ValueError("不支援的阵列形状: %r" % (arr.shape,))
 
     H, W = arr.shape[:2]
     if bit_depth == 16:
-        # PNG 16bit 為 big-endian per channel
+        # PNG 16bit 为 big-endian per channel
         rows = arr.reshape(H, W * arr.shape[2]).astype(">u2").tobytes()
         row_len = W * arr.shape[2] * 2
     else:

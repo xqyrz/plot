@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""生成其他常用機器視覺標靶（OpenGL 離屏渲染）。
+"""生成其他常用机器视觉标靶（OpenGL 离屏渲染）。
 
 可用 target：
-    circle_grid   非對稱圓點陣列（OpenCV CALIB_CB_ASYMMETRIC_GRID）
-    siemens       西門子星（對焦 / 極限解析度）
-    gray_wedge    階梯灰卡（動態範圍、Gamma、SNR）
-    slanted_edge  斜邊靶（ISO12233 MTF / SFR）
-    zone_plate    區域板（解析度極限、摩爾紋、去馬賽克）
-    flat          平場（暗角、白平衡、壞點）
-    dots          隨機點陣（幾何畸變、特徵點密度）
+    circle_grid   非对称圆点阵列（OpenCV CALIB_CB_ASYMMETRIC_GRID）
+    siemens       西门子星（对焦 / 极限分辨率）
+    gray_wedge    阶梯灰卡（动态范围、Gamma、SNR）
+    slanted_edge  斜边靶（ISO12233 MTF / SFR）
+    zone_plate    区域板（分辨率极限、摩尔纹、去马赛克）
+    flat          平场（暗角、白平衡、坏点）
+    dots          随机点阵（几何畸变、特征点密度）
 
-範例
+范例
 ----
     python gen_targets.py --target circle_grid --cols 11 --rows 8
     python gen_targets.py --target siemens --size 2000 --spokes 72
@@ -44,13 +44,13 @@ def build(name, a):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="其他機器視覺標靶生成器（OpenGL）")
+    ap = argparse.ArgumentParser(description="其他机器视觉标靶生成器（OpenGL）")
     ap.add_argument("--target", default="circle_grid",
                     choices=["circle_grid", "siemens", "gray_wedge", "slanted_edge",
                              "zone_plate", "flat", "dots", "all"])
     ap.add_argument("--cols", type=int, default=11)
     ap.add_argument("--rows", type=int, default=8)
-    ap.add_argument("--spacing", type=int, default=64, help="圓點間距（像素）")
+    ap.add_argument("--spacing", type=int, default=64, help="圆点间距（像素）")
     ap.add_argument("--size", type=int, default=1600)
     ap.add_argument("--spokes", type=int, default=72)
     ap.add_argument("--steps", type=int, default=21)
@@ -61,7 +61,7 @@ def main():
     ap.add_argument("--k", type=float, default=120.0)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--vertical", action="store_true")
-    ap.add_argument("--linear-steps", action="store_true", help="灰階級值以線性光定義（預設為 sRGB 編碼值）")
+    ap.add_argument("--linear-steps", action="store_true", help="灰阶级值以线性光定义（预设为 sRGB 编码值）")
     ap.add_argument("--ssaa", type=int, default=4)
     ap.add_argument("--bits", type=int, default=8, choices=[8, 16])
     ap.add_argument("--out", default="output")
