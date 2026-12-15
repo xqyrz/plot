@@ -142,15 +142,9 @@ NodeEditPage::NodeEditPage(QWidget* parent)
     }
 }
 
-
-
-
-
-
-
-
-
-
+/**
+ * @brief : 加载完成
+ */
 void NodeEditPage::_sceneLoaded()
 {
     auto& model = scene->getGraphModel();
@@ -234,6 +228,10 @@ void NodeEditPage::_sceneLoaded()
         }
     }
 
+    QTimer::singleShot(100,this,[]()
+    {
+        ManageInterface::instance()->emitList();
+    });
 }
 /**
  * 显示IO config

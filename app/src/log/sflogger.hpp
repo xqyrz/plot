@@ -133,7 +133,7 @@ public:
             QMutexLocker locker(&logger.mutex);
 #ifdef QT_DEBUG
             formattedMessage.msg = QString("[%1:%2] %3")
-                                       .arg(extractShortFunctionName(context.function))  // 提取简化的函数名
+                                       .arg(extractShortFunctionName(context.file))  // 提取简化的函数名
                                        .arg(context.line)
                                        .arg(formattedMessage.msg);
 #endif // DEBUG

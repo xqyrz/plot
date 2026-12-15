@@ -19,7 +19,7 @@ int main(int argc, char *argv[]) {
     qputenv("QT_QPA_DISABLE_REDIRECTION_SURFACE", "1");
     SfLogger::instance("APP");
     qRegisterMetaType<QList<PLUG::Frame>>("QList<IO::Frame>");
-
+    qRegisterMetaType<QItemSelection>("QItemSelection");//TODO:未来的熊，你要找到哪里在
 
     qInstallMessageHandler(SfLogger::customMessageHandler);
 
@@ -35,9 +35,6 @@ int main(int argc, char *argv[]) {
     // 启动进程内消息总线：注入 IOInterface 扫描器并开启 topic 路由器（broker）。
     // 各节点通过 pub/sub 按 topic 通信；并存保留原有 MDB + fun(IOOBJS) 机制。
     auto* bus = IOBusManager::instance();
-    bus->setIOScanner([]() -> QList<IOInterface*> {
-        return ManageInterface::instance()->scanIOInterfaces();
-    });
     bus->start();
 
     MainWindow w;

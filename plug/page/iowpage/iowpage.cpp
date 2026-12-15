@@ -7,11 +7,13 @@
 #include "iowpage.h"
 #include <QDebug>
 #include <QFile>
+#include <QJsonArray>
 #include <QScrollBar>
+#include <QSettings>
 #include <QSignalBlocker>
 #include <QTextStream>
-#include "../../../common/plug/io/iointerface.h"
 #include "../../../common/bus/msgbus.h"
+#include "../../../common/plug/io/iointerface.h"
 #include "ui_iowpage.h"
 IOWPage::IOWPage(QWidget *parent) :
     PageBase(parent), m_ui(new Ui::IOWPage) {
@@ -43,16 +45,29 @@ IOWPage::IOWPage(QWidget *parent) :
         if (_d)setIOobjs(*_d);
     });
 
+    QSettings set;
+    old_io =  set.value("IOWPage/io").toString();
+    connect(m_ui->ioobj,QOverload<int>::of(&QComboBox::currentIndexChanged),this,&IOWPage::on_ioobj_currentIndexChanged);
+
     // ==== 接入进程内消息总线（topic pub/sub）====
     m_busClient.start();
     // 订阅状态与列表事件：SUB 线程只置脏标志，不直接访问 UI
-    m_busClient.subscribe("io/status", [this](const std::string&, const QJsonObject&) {
-        m_busDirty.store(true);
+    m_busClient.subscribe("io/status", [this](const std::string& str, const QJsonObject& obj) {
+        qDebug()<<QString::fromStdString(str)<<obj;
     });
-    m_busClient.subscribe("io/list", [this](const std::string&, const QJsonObject&) {
-        m_busDirty.store(true);
+    m_busClient.subscribe("io/list", [this](const std::string& str, const QJsonObject& obj) {
+       qDebug()<<QString::fromStdString(str)<<obj;
+        auto io = obj.value("io").toArray();
+        QList<IOInterface*> io_s;
+        for (const auto& var:io)
+        {
+            const auto & obj = var.toObject();
+            const auto raw = static_cast<qint64>(obj.value("id").toDouble());
+            io_s.append(reinterpret_cast<IOInterface*>(static_cast<uintptr_t>(raw)));
+        }
+        setIOobjs(io_s);
     });
-    m_busPollTimer = startTimer(500);   // 每 500ms 用 request 拉取一次快照
+    m_busPollTimer = startTimer(1000);
 }
 
 IOWPage::~IOWPage() {
@@ -63,6 +78,7 @@ IOWPage::~IOWPage() {
 void IOWPage::timerEvent(QTimerEvent* event) {
     if (m_busPollTimer == event->timerId())
     {
+        if (!m_ui->ioobj->count())
         on_busPoll_timeout();
         return;
     }
@@ -104,15 +120,50 @@ void IOWPage::on_devOpen_clicked()
 void IOWPage::slots_IN_IO_RX(const PLUG::Frame& frame)
 {
     m_rFrames.enqueue(frame);
-
 }
 
 void IOWPage::setIOobjs(const QList<IOInterface*>& _objs){
-    ioObjs = _objs;
-    m_ui->ioobj->clear();
-    for (auto & var:ioObjs)
+
+    m_ioObjs = _objs;
+    if (m_ui->ioobj->count() &&m_ui->ioobj->currentIndex()>=0)
+    {
+        old_io = m_ui->ioobj->currentText();
+        m_ui->ioobj->clear();
+
+    }
+    for (auto & var:m_ioObjs)
     {
         m_ui->ioobj->addItem(var->getName(),reinterpret_cast<qlonglong>(var));
+    }
+
+    m_ui->ioobj->setCurrentText(old_io);
+    if (m_ui->ioobj->count() &&m_ui->ioobj->currentIndex()<0)
+    {
+        m_ui->ioobj->setCurrentIndex(0);
+    }
+}
+void IOWPage::on_ioobj_currentIndexChanged(int index)
+{
+    QSettings set;
+    set.setValue("IOWPage/io",m_ui->ioobj->currentText());
+    if ( m_ui->ioobj->currentIndex()>=0)
+    {
+        auto io =reinterpret_cast<IOInterface*>(static_cast<uintptr_t>( m_ui->ioobj->currentData().toLongLong()));
+        m_ui->port->clear();
+        auto config = io->getConfig();
+        auto old_com =m_ui->port->currentText();
+        for (auto&var:config)
+        {
+            if (std::get<1>(var) == "COM")
+            {
+                m_ui->port->addItems(std::get<2>(var).toStringList());
+            }
+        }
+        m_ui->port->setCurrentText(old_com);
+        if (m_ui->port->currentIndex()<0 && m_ui->port->count()>0)
+        {
+            m_ui->port->setCurrentIndex(0);
+        }
     }
 }
 
@@ -121,48 +172,13 @@ void IOWPage::setIOobjs(const QList<IOInterface*>& _objs){
 //   回调运行在 SUB 线程，这里用 invokeMethod 转发到 GUI 线程再刷新 UI。
 void IOWPage::on_busPoll_timeout()
 {
-    (void)m_busDirty.load();
-    m_busClient.request("io/query", QJsonObject(),
-        [this](const QJsonObject& reply) {
-            m_busDirty.store(false);
-            QMetaObject::invokeMethod(this, [this, reply]() {
-                on_busReply(reply);
-            }, Qt::QueuedConnection);
-        }, 1000);
+  m_busClient.request("io/list", QJsonObject(),
+      [this](const QJsonObject& reply) {
+         // qDebug()<<"reply:"<<reply;
+          QMetaObject::invokeMethod(this, [this, reply]() {
+          }, Qt::QueuedConnection);
+      }, 1000);
 }
 
-// request 应答到达（GUI 线程）：解析 JSON 快照并刷新 UI
-void IOWPage::on_busReply(const QJsonObject& reply)
-{
-    const bus::IOQueryResult result = bus::IOQueryResult::fromJson(reply);
-    applySnapshot(result);
-}
 
-// 将 JSON 快照刷新到 UI：下拉框显示 "名称 [状态]"，itemData 存实例地址
-void IOWPage::applySnapshot(const bus::IOQueryResult& result)
-{
-
-    // 记录当前选中项，刷新后尽量保持
-    const quint64 currentPtr = m_ui->ioobj->currentData().toULongLong();
-
-    QSignalBlocker blocker(m_ui->ioobj);
-    m_ui->ioobj->clear();
-    int selectIndex = -1;
-    for (int i = 0; i < result.objects.size(); ++i) {
-        const bus::IOObjInfo& info = result.objects.at(i);
-        const QString label = info.name + QString(" [") + info.statusText + QString("]");
-        const quint64 ptr = info.ptr;
-        m_ui->ioobj->addItem(label, QVariant::fromValue<qlonglong>(static_cast<qlonglong>(ptr)));
-        if (ptr == currentPtr) selectIndex = i;
-    }
-    if (selectIndex >= 0) m_ui->ioobj->setCurrentIndex(selectIndex);
-
-    // 状态标签显示实例数量（首个实例的 m_status 一并给出，便于直观验证）
-    QString status = QString("IO 实例: %1").arg(result.objects.size());
-    if (!result.objects.isEmpty()) {
-        const bus::IOObjInfo& first = result.objects.first();
-        status += QString(" | %1 : %2").arg(first.name).arg(first.statusText);
-    }
-    m_ui->status->setText(status);
-}
 

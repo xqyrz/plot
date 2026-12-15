@@ -1,0 +1,39 @@
+﻿@startuml nng消息总线链路
+title nng 消息总线链路（app.exe ↔ iowpage 插件）
+
+skinparam componentStyle rectangle
+
+package "app.exe · 服务端" #E3F2FD {
+  [QtNodes 节点图\nscanIOInterfaces()] as Nodes
+  [IOInterface 实例\nobj() → P_interface()] as IO
+  [IOBusManager\nREP+PUB · 扫描/监听/快照] as Mgr
+  Nodes --> IO : 扫描节点图
+  IO --> Mgr : 登记实例
+}
+
+package "nng inproc:// 总线" #FFF3E0 {
+  [REQ / REP 通道\n主动获取] as REQREP
+  [PUB / SUB 通道\n订阅发布] as PUBSUB
+}
+
+package "iowpage · 客户端" #E8F5E9 {
+  [BusClient\nREQ+SUB 后台线程] as Client
+  [iowpage UI\n名称[STATUS]·实例数] as UI
+  Client --> UI : 刷新数据
+}
+
+Mgr -- REQREP : REP 快照响应
+REQREP -- Client : REQ 拉取请求
+Mgr --> PUBSUB : PUB 状态变更
+PUBSUB --> Client : SUB 接收
+
+note bottom of REQREP
+  插件定时主动拉取（500ms）
+  REQ/REP 一问一答
+end note
+note bottom of PUBSUB
+  状态变化时推送
+  PUB/SUB 单向广播
+end note
+
+@enduml

@@ -7,13 +7,15 @@
 #include <QDebug>
 #include <QDir>
 #include <QPluginLoader>
+#include <QJsonObject>
+#include <QJsonArray>
 #include <QtNodes/NodeDelegateModelRegistry>
 #include <QtNodes/DataFlowGraphModel>
 #include "../../../common/plug/io/iointerface.h"
 #include "../../../common/plug/ioapp/ioappinterface.h"
 #include "../../../common/plug/page/pagebase.h"
 #include "page/node/signalinterface.h"
-
+#include "iobusmanager.h"
 #include "manageinterface.h"
 
 
@@ -78,11 +80,17 @@ QList<QWidget*> ManageInterface::wigets() const
     }
     return widges;
 }
+
+void ManageInterface::timerEvent(QTimerEvent* event)
+{
+
+//
+}
 ManageInterface::ManageInterface(QObject* parent):
 QObject(parent)
 
 {
-
+    startTimer(500);
     QDir dir(QCoreApplication::applicationDirPath());
     dir.cdUp();
     auto plugins = dir.absolutePath() + "/plugins";
@@ -122,6 +130,14 @@ QObject(parent)
     {
        emit configClicked(dataFlowGraphModel->nodeData(id,NodeRole::PlugPtr).value<BaseModel*>());
     });
+
+
+
+    IOBusManager::instance()->setReplay("io/list",[this](const std::string& topic, const QJsonObject& payload)-> QJsonObject
+    {
+        emitList();
+        return {};
+    });
 }
 
 
@@ -133,20 +149,33 @@ ManageInterface* ManageInterface::instance(QObject* parent)
     return &instance;
 }
 
-QList<IOInterface*> ManageInterface::scanIOInterfaces() const
+QList<InterfaceBase*> ManageInterface::scanIOInterfaces() const
 {
-    QList<IOInterface*> result;
+    QList<InterfaceBase*> result;
     if (!dataFlowGraphModel) return result;
 
     const auto ids = dataFlowGraphModel->allNodeIds();
     for (auto id : ids) {
         auto* node = qvariant_cast<BaseModel*>(dataFlowGraphModel->nodeData(id, NodeRole::PlugPtr));
         if (!node || node->type() != BaseModel::IO_TYPE) continue;
-        if (auto* io = dynamic_cast<IOInterface*>(node->obj())) {
+        if (auto* io = dynamic_cast<InterfaceBase*>(node->obj())) {
             result.append(io);
         }
     }
     return result;
+}
+void ManageInterface::emitList()
+{
+    QList<InterfaceBase*> result;
+    const auto ids = dataFlowGraphModel->allNodeIds();
+
+    for (auto id : ids) {
+        auto* node = qvariant_cast<BaseModel*>(dataFlowGraphModel->nodeData(id, NodeRole::PlugPtr));
+        if (auto* io = dynamic_cast<InterfaceBase*>(node->obj())) {
+            result.append(io);
+        }
+    }
+    IOBusManager::instance()->push_InterfaceListUpdate(result);
 }
 void ManageInterface::addPlug( QPluginLoader* pluginLoader)
 {

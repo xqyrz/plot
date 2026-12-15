@@ -7,6 +7,7 @@
 
 #include <QObject>
 #include "page/node/nodemodel.h"
+
 class QPluginLoader;
 
  namespace QtNodes
@@ -54,10 +55,12 @@ public:
     QtNodes::DataFlowGraphModel* model()const{return dataFlowGraphModel;};
     QList<QWidget*> wigets()const ;
     // 扫描当前节点图中所有已实例化的 IOInterface（供消息总线数据管理类使用）
-    QList<IOInterface*> scanIOInterfaces() const;
-
+    QList<InterfaceBase*> scanIOInterfaces() const;
+    void emitList();
 signals:
     void configClicked(BaseModel* node);
+private slots:
+    void timerEvent(QTimerEvent* event) override;
 private:
     ManageInterface(QObject* parent);
     std::shared_ptr<QtNodes::NodeDelegateModelRegistry> _registerDataModels();
