@@ -14,6 +14,7 @@ add_library(${JLINKARM} SHARED
         ${HEAD_FILES}
         ${BUS_PATH}/bus.h
         ${BUS_PATH}/bus.cpp
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 
 target_include_directories(${JLINKARM}
@@ -24,7 +25,7 @@ target_include_directories(${JLINKARM}
 
 target_link_libraries(${JLINKARM}
         Qt${QT_VERSION_MAJOR}::Core
-        mdb::mdb
+        nng
 )
 
 install(TARGETS ${JLINKARM}

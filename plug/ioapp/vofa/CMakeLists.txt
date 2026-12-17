@@ -11,6 +11,7 @@ add_library(${VOFA_APP} SHARED
         ${PlugBase_SRC_FILES}
         ${IOAPP_SRC_FILES}
         ${SRC_FILES}
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 
 target_include_directories(${VOFA_APP}
@@ -21,7 +22,7 @@ target_include_directories(${VOFA_APP}
 
 target_link_libraries(${VOFA_APP}
         Qt${QT_VERSION_MAJOR}::Core
-        mdb::mdb
+        nng
 )
 
 install(TARGETS ${VOFA_APP}

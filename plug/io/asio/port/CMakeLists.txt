@@ -13,6 +13,8 @@ add_library(${APORT_LIB} SHARED
 
         ${BUS_PATH}/bus.h
         ${BUS_PATH}/bus.cpp
+
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 
 target_compile_definitions(${APORT_LIB} PRIVATE P_LIBRARY)
@@ -25,7 +27,7 @@ target_include_directories(${APORT_LIB}
 
 target_link_libraries(${APORT_LIB}
         Qt${QT_VERSION_MAJOR}::Core
-        mdb::mdb
+        nng
 
 )
 if(WIN32)

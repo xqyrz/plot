@@ -6,7 +6,7 @@
 #define INTERFACEBASE_H
 #include <QDebug>
 #include "interfacecommon.h"
-//#include "../../../lib/mdb/mdb.h"
+#include "bus/msgbus.h"
 
 // InterfaceBase 被多个插件 DLL 各自编译，因此导出必须“按目标”显式开启：
 //   INTERFACEBASE_EXPORTS   -> 由导出它的 DLL(plotpage) 定义，声明为 dllexport
@@ -36,9 +36,8 @@ public:
         }
         return nullptr;
     }
-    InterfaceBase(QObject* parent=nullptr):QObject(parent)
-    {
-    };
+
+    InterfaceBase(QString head="interface/defalut", QObject* parent=nullptr);
     virtual ~InterfaceBase()
     {
     }
@@ -75,6 +74,8 @@ public:
         DefaultEnum,
         IOInterfaceEnum,
     };
+public:
+    static QString headBase(){return "itf/";};
 signals:
     void signals_OUT_IO_TX(const PLUG::Frame&);
     void signals_OUT_IO_RX(const PLUG::Frame&);
@@ -94,6 +95,7 @@ protected:
      QString m_name = "UNKNOW";
     QList<PLUG::InputType> m_inputPorts;
     QList<PLUG::OutputType> m_outputPorts;
-
+    msgbus::BusClient m_client;
+    const QString topicHead;
 };
 #endif //INTERFACEBASE_H

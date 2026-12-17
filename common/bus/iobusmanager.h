@@ -34,6 +34,10 @@ public:
     void stop();
     void push_InterfaceListUpdate( QList<InterfaceBase*> result);
     void setReplay(const std::string& filter, ReplayHandler handler);
+     msgbus::BusClient* hanle()
+    {
+        return &m_client;
+    }
 private:
     explicit IOBusManager(QObject* parent = nullptr);
     ~IOBusManager() override;

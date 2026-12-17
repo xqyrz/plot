@@ -42,6 +42,11 @@ bool IOBusManager::start()
     m_started = true;
     qInfo() << "[IOBusManager] started, broker in=" << msgbus::kAddrIn
             << " out=" << msgbus::kAddrOut;
+    //debug
+    m_client.subscribe((InterfaceBase::headBase()+"#").toStdString(),[](const std::string& topic, const QJsonObject& payload)
+    {
+        qDebug()<<"bus:"<<QString::fromStdString(topic)<<payload;
+    });
     return true;
 }
 

@@ -11,6 +11,7 @@ file(GLOB_RECURSE SRC_FILES
 #)
 add_executable(${IOPAGE}
                 ${SRC_FILES}
+                ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 target_include_directories(${IOPAGE}
         PUBLIC
@@ -22,7 +23,7 @@ target_link_libraries(${IOPAGE}
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Quick
         Qt${QT_VERSION_MAJOR}::QuickWidgets
-      #  mdb::mdb
+        nng
 )
 #if(WIN32)
 #    target_link_libraries(${JLINKARM} ws2_32 mswsock)

@@ -14,6 +14,7 @@ add_library(${ATCPSERVER_LIB} SHARED
         ${SRC_FILES}
         ${BUS_PATH}/bus.h
         ${BUS_PATH}/bus.cpp
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 
 MESSAGE("ATCPSERVER_LIB ${ATCPSERVER_LIB}")
@@ -25,7 +26,7 @@ target_include_directories(${ATCPSERVER_LIB}
 
 target_link_libraries(${ATCPSERVER_LIB}
         Qt${QT_VERSION_MAJOR}::Core
-        mdb::mdb
+        nng
 
 )
 if(WIN32)

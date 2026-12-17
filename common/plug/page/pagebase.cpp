@@ -5,7 +5,7 @@
 #include "pagebase.h"
 #include <QWidget>
 
-PageBase::PageBase(QWidget* parent):InterfaceBase(parent),m_ui(new QWidget())
+PageBase::PageBase(QWidget* parent):InterfaceBase("page",parent),m_ui(new QWidget())
 {
     m_ui->setParent(parent);
 }

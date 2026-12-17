@@ -4,6 +4,7 @@ project(axfpage VERSION 0.1 LANGUAGES CXX)
 add_library(${PROJECT_NAME} SHARED
         ${PlugBase_SRC_FILES}
         ${PAGE_SRC_FILES}
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
         axftree.h
         axftree.cpp
         axfmodel.h
@@ -13,6 +14,7 @@ add_library(${PROJECT_NAME} SHARED
         Axfui.cpp
         Axfui.h
         Axfui.ui
+
 )
 
 target_include_directories(${PROJECT_NAME}
@@ -25,6 +27,7 @@ target_link_libraries(${PROJECT_NAME}
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Widgets
         dwarfapp::dwarfapp
+        nng
 )
 #if(WIN32)
 #    target_link_libraries(${JLINKARM} ws2_32 mswsock)
@@ -54,6 +57,7 @@ target_link_libraries(${PROJECT_NAME}test
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Widgets
         dwarfapp::dwarfapp
+        nng
 )
 install(TARGETS ${PROJECT_NAME}test
         ARCHIVE DESTINATION bin     # 静态库 (.a / .lib)

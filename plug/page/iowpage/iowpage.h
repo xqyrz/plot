@@ -38,7 +38,6 @@ public:
 
 private:
     Ui::IOWPage *m_ui;
-    std::function<void(QJsonObject&)> fun;
     QQueue<PLUG::Frame> m_rFrames;
     int m_rTimer{0};
 

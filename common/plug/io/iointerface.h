@@ -11,7 +11,7 @@
 #include <set>
 #include <utility>
 #include "../interfacebase.h"
-#include "bus/bus.h"
+#include "bus/iobusmanager.h"
 class  IOInterface:public InterfaceBase
 {
     Q_OBJECT
@@ -20,7 +20,9 @@ public:
     {
         O_RX = 0
     };
-    explicit IOInterface(const QString& name, PLUG::Config con) : config(std::move(con))
+    explicit IOInterface(const QString& name, PLUG::Config con) :
+    InterfaceBase(headBase() +"io"),
+     config(std::move(con))
     {
         m_type = IOInterfaceEnum;
         m_name = name;
@@ -32,6 +34,7 @@ public:
         m_inputPorts << PLUG::InputType::IN_IO_TX;
         m_outputPorts << PLUG::OutputType::OUT_IO_RX;
     };
+    static QString statusTopic(qlonglong ptr){return headBase() +QString("io/status/%1").arg(ptr);};
     ~IOInterface() = default;
     virtual bool open() = 0;
     virtual bool close() = 0;
@@ -120,6 +123,11 @@ public:
     void setStatus(int _status)
     {
         m_status = ( PLUG::STATUS)_status;
+        QJsonObject obj;
+        obj["data"] = m_status;
+       m_client.publish(
+            statusTopic(qlonglong(this)).toStdString(),
+                obj);
         emit statusChanged();
     }
     PLUG::STATUS status()const{return m_status;}
@@ -127,8 +135,8 @@ public:
         void statusChanged();
 private:
     PLUG::STATUS m_status = PLUG::CLOSE_STATUS;
-};
 
+};
 
 //class IOInterface_obj:public QObject
 //{

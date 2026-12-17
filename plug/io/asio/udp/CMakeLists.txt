@@ -12,6 +12,7 @@ add_library(${AUDP_LIB} SHARED
         ${SRC_FILES}
         ${BUS_PATH}/bus.h
         ${BUS_PATH}/bus.cpp
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 
 target_compile_definitions(${AUDP_LIB} PRIVATE P_LIBRARY)
@@ -24,7 +25,7 @@ target_include_directories(${AUDP_LIB}
 
 target_link_libraries(${AUDP_LIB}
         Qt${QT_VERSION_MAJOR}::Core
-        mdb::mdb
+        nng
 
 )
 if(WIN32)

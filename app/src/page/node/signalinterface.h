@@ -13,7 +13,7 @@ class SignalInterface:public InterfaceBase
     Q_OBJECT
 public:
     SignalInterface(PLUG::InputType inputType,QObject *parent = nullptr):
-    InterfaceBase(parent)
+    InterfaceBase("signal",parent)
     ,m_inputType(inputType)
     {
         m_inputPorts.clear();

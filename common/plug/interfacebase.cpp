@@ -3,6 +3,13 @@
 //
 
 #include "interfacebase.h"
+#include <QDebug>
+#include "../../../common/bus/iobusmanager.h"
+InterfaceBase::InterfaceBase(QString head,QObject* parent):QObject(parent),topicHead(head)
+{
+    m_client.start();
+
+}
 const char* InterfaceBase::getSignal(PLUG::OutputType index) const
 {
     switch (index)

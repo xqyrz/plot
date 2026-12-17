@@ -26,7 +26,7 @@
 class SignalObj:public InterfaceBase{
 Q_OBJECT
 public:
-    SignalObj(SIGNALDATA::SIGNALS_ENUM _type, QObject *parent = nullptr):InterfaceBase(parent),type(_type){};
+    SignalObj(SIGNALDATA::SIGNALS_ENUM _type, QObject *parent = nullptr):InterfaceBase("signalObj",parent),type(_type){};
       ~SignalObj() override = default;
 signals:
      void sig_rx_frame(const PLUG::Frame&);

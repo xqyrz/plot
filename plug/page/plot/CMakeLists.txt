@@ -16,6 +16,7 @@ add_library(${PROJECT_NAME} SHARED
         ${PlugBase_SRC_FILES}
         ${PAGE_SRC_FILES}
         ${SRC_FILES}
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
         )
 
 # 让本 DLL 导出 PlotView 等类（供 opencvTest 等目标直接链接使用）
@@ -41,7 +42,7 @@ target_link_libraries(${PROJECT_NAME}
         Qt${QT_VERSION_MAJOR}::PrintSupport
         Qt${QT_VERSION_MAJOR}::OpenGL
         ${OPENGL_LIB}
-        #mdb::mdb
+        nng
 )
 
 

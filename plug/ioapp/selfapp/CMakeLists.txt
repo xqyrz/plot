@@ -15,6 +15,7 @@ add_library(${SELFIOAPP_LIB} SHARED
         ${PlugBase_SRC_FILES}
         ${IOAPP_SRC_FILES}
         ${SRC_FILES}
+        ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
 
 target_include_directories(${SELFIOAPP_LIB}
@@ -25,7 +26,7 @@ target_include_directories(${SELFIOAPP_LIB}
 
 target_link_libraries(${SELFIOAPP_LIB}
         Qt${QT_VERSION_MAJOR}::Core
-        mdb::mdb
+        nng
 )
 
 install(TARGETS ${SELFIOAPP_LIB}
