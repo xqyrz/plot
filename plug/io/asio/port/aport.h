@@ -33,7 +33,7 @@ private:
 private:
     asio::io_context io_context;
     std::unique_ptr<asio::serial_port> handle;
-    std::thread io_thread_;
+    std::thread _io_thread;
     std::array<char, 1024> recv_buffer_;
     const QStringList stop{"1","1.5","2"};
     const QStringList check{ "NONE","ODD", "EVEN","MARK","SPACE"};\

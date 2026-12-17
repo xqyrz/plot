@@ -17,6 +17,7 @@ using namespace  asio;
 APort::APort(QObject* parent, PLUG::Config config)
     :
     IOInterface("aport",std::move(config)),
+    io_context(),
     handle(new serial_port(io_context))
 {
 
@@ -37,16 +38,7 @@ APort::APort(QObject* parent, PLUG::Config config)
 }
 APort::~APort()
 {
-    // 2. 取消 / 关闭所有 asio 资源（串口、socket 等）
-    if (handle && handle->is_open())
-        handle->cancel();
-
-    // 3. 请求 io_context 退出
-    io_context.stop();
-
-    // 4. 等待线程结束
-    if (io_thread_.joinable())
-        io_thread_.join();
+    close();
 }
 
 // Windows 平台下获取串口
@@ -140,63 +132,125 @@ QStringList list_available_ports() {
 
 void APort::run()
 {
-    io_thread_ = std::thread([this]() {
-    try {
-        io_context.run();  // 阻塞直到所有工作完成或 stop() 被调用
-    } catch (const std::exception& e) {
-        qWarning() << "Exception in io_context thread:" << e.what();
-    } catch (...) {
-        qWarning() << "Unknown exception in io_context thread";
+    // 正常情况下 close() 已经 join，这里不可 join；
+    // 防御性判断，避免对 joinable 线程再次赋值导致 std::terminate
+    if (_io_thread.joinable()) {
+        return;
     }
-        qInfo()<<"io_context thread end";
+    // 上一次 run() 因 stop() 退出后 io_context 处于 stopped 状态，
+    // 必须 restart() 才能再次 run()，否则异步读永远不会被执行
+    io_context.restart();
+    _io_thread = std::thread([this]() {
+        try {
+            io_context.run();  // 阻塞直到所有工作完成或 stop() 被调用
+        } catch (const std::exception& e) {
+            qWarning() << "Exception in io_context thread:" << e.what();
+        } catch (...) {
+            qWarning() << "Unknown exception in io_context thread";
+        }
+        qInfo() << "io_context thread end";
     });
 }
 bool APort::open()
 {
-    try {
-        close();
-        handle->open(config.dev.toStdString());
-        QJsonObject obj = QJsonDocument::fromJson(config.ch.toUtf8()).object();
-        if (!obj.isEmpty())
-        {
-            auto baud = obj.value("baud").toInt();
-            auto data = obj.value("data").toInt();
-            auto stop = obj.value("stop").toInt();
-            auto parity = obj.value("parity").toInt();
-            auto flow = obj.value("flow").toInt();
-            handle->set_option(serial_port::baud_rate(baud?baud:9600));
-            handle->set_option(serial_port::character_size(data?data:8));
-            switch (stop)
-            {
-                case 0:handle->set_option(serial_port::stop_bits(serial_port::stop_bits::one));break;
-                case 1:handle->set_option(serial_port::stop_bits(serial_port::stop_bits::onepointfive));break;
-                case 2:handle->set_option(serial_port::stop_bits(serial_port::stop_bits::two));break;
-                default:throw std::runtime_error("not stop bit");break;
-            }
+    // 先清理上一次打开的句柄、IO 线程与 io_context 状态，保证可重复 open
+    close();
 
-            handle->set_option(serial_port::parity(static_cast<serial_port::parity::type>(parity)));
-            handle->set_option(serial_port::flow_control(static_cast<serial_port::flow_control::type>(flow)));
-            qInfo()<<"open "<<config.dev<<" baud "<<baud<<" data "<<data<<" stop "<<stop<<" parity "<<parity<<" flow "<<flow;
-            do_read();
-            run();
-            setStatus(PLUG::OPEN_STATUS);
+    try {
+        const QString dev = config.dev;
+        handle->open(dev.toStdString());
+
+        QJsonObject obj = QJsonDocument::fromJson(config.ch.toUtf8()).object();
+        if (obj.isEmpty()) {
+            throw std::runtime_error("invalid serial config json: " + config.ch.toStdString());
         }
+
+        // 注意：stop/parity/flow 在配置 JSON 中是字符串（见 getConfig/setConfig），
+        // 不能用 toInt() 解析，否则 "1.5"/"ODD" 等会被静默当成 0，导致配置不生效
+        const int baud = obj.value("baud").toInt(9600);
+        const int data = obj.value("data").toInt(8);
+        const QString stopStr   = obj.value("stop").toString("1");
+        const QString parityStr = obj.value("parity").toString("NONE");
+        const QString flowStr   = obj.value("flow").toString("NONE");
+
+        handle->set_option(serial_port::baud_rate(baud > 0 ? baud : 9600));
+        handle->set_option(serial_port::character_size(data > 0 ? data : 8));
+
+        // 停止位："1" / "1.5" / "2"
+        if (stopStr == QLatin1String("1")) {
+            handle->set_option(serial_port::stop_bits(serial_port::stop_bits::one));
+        } else if (stopStr == QLatin1String("1.5")) {
+            handle->set_option(serial_port::stop_bits(serial_port::stop_bits::onepointfive));
+        } else if (stopStr == QLatin1String("2")) {
+            handle->set_option(serial_port::stop_bits(serial_port::stop_bits::two));
+        } else {
+            throw std::runtime_error("unsupported stop bits: " + stopStr.toStdString());
+        }
+
+        // 校验位：asio 仅暴露 NONE/ODD/EVEN（MARK/SPACE 未提供枚举）
+        serial_port::parity::type parity = serial_port::parity::none;
+        if (parityStr.compare(QLatin1String("NONE"), Qt::CaseInsensitive) == 0) {
+            parity = serial_port::parity::none;
+        } else if (parityStr.compare(QLatin1String("ODD"), Qt::CaseInsensitive) == 0) {
+            parity = serial_port::parity::odd;
+        } else if (parityStr.compare(QLatin1String("EVEN"), Qt::CaseInsensitive) == 0) {
+            parity = serial_port::parity::even;
+        } else {
+            throw std::runtime_error("unsupported parity (asio only supports NONE/ODD/EVEN): "
+                                     + parityStr.toStdString());
+        }
+        handle->set_option(serial_port::parity(parity));
+
+        // 流控：NONE / SOFTWARE / HARDWARE
+        serial_port::flow_control::type flow = serial_port::flow_control::none;
+        if (flowStr.compare(QLatin1String("NONE"), Qt::CaseInsensitive) == 0) {
+            flow = serial_port::flow_control::none;
+        } else if (flowStr.compare(QLatin1String("SOFTWARE"), Qt::CaseInsensitive) == 0) {
+            flow = serial_port::flow_control::software;
+        } else if (flowStr.compare(QLatin1String("HARDWARE"), Qt::CaseInsensitive) == 0) {
+            flow = serial_port::flow_control::hardware;
+        } else {
+            throw std::runtime_error("unsupported flow control: " + flowStr.toStdString());
+        }
+        handle->set_option(serial_port::flow_control(flow));
+
+        qInfo() << "open" << dev << "baud" << baud << "data" << data
+                << "stop" << stopStr << "parity" << parityStr << "flow" << flowStr;
+
+        do_read();
+        run();
+        setStatus(PLUG::OPEN_STATUS);
+        return true;
     }
     catch (const std::exception& e) {
-       qWarning() <<config.dev<<"open port fail: " << QString::fromLocal8Bit(e.what());
-        std::cout<<e.what()<<std::endl;
+        qWarning() << config.dev << "open port fail: " << QString::fromLocal8Bit(e.what());
+        std::cout << e.what() << std::endl;
+        // 失败后确保句柄关闭、IO 线程回收，避免残留状态影响下次 open
+        close();
+        return false;
     }
-    return true;
 }
 bool APort::close()
 {
-    // 1. 先中断异步操作
+    // 1. 先通知上层状态
     setStatus(PLUG::CLOSE_STATUS);
-    // 2. 再关闭句柄
-    if (handle->is_open())
-    {
-        handle->cancel();
-        handle->close();
+
+    // 2. 取消挂起的异步操作并关闭句柄（close 会让 async_read 以 operation_aborted 完成）
+    try {
+        if (handle && handle->is_open()) {
+            handle->cancel();
+            handle->close();
+        }
+    } catch (const std::exception& e) {
+        qWarning() << config.dev << "close port error: " << e.what();
+    }
+
+    // 3. 停止 io_context 并回收 IO 线程。
+    //    不 join 会导致：析构时 joinable 线程被销毁 -> std::terminate；
+    //    再次 open() 时 run() 对 joinable 线程赋值 -> std::terminate。
+    io_context.stop();
+    if (_io_thread.joinable()) {
+        _io_thread.join();
     }
     return true;
 }
@@ -288,6 +342,10 @@ void APort::setConfig(const QList<std::tuple<QVariant::Type, QString, QVariant>>
 }
 void APort::do_read()
 {
+    // 句柄已关闭时不再投递，避免在关闭/重开竞态中发起无效异步读
+    if (!handle || !handle->is_open()) {
+        return;
+    }
     handle->async_read_some(
     asio::buffer(recv_buffer_),
     [this](std::error_code ec, std::size_t bytes_recvd) {
@@ -296,26 +354,20 @@ void APort::do_read()
             frames.append(PLUG::Frame{
                 this->config,
                 QDateTime::currentDateTime(),
-                    PLUG::RT::RX,
-                QByteArray(recv_buffer_.data(),bytes_recvd)
+                PLUG::RT::RX,
+                QByteArray(recv_buffer_.data(), static_cast<int>(bytes_recvd))
             });
-            /*qDebug().noquote()<< QString("%1:%2 %3")
-               .arg(config.dev)
-               .arg(" ")
-              // .arg(QString( frames.last().data.toHex(' ')))
-                .arg(QString::fromLocal8Bit(frames.last().data,frames.last().data.size()));*/
-           this->_readReady(frames);
-        } else {
-            // 出错或接收长度为 0
-            if (!handle->is_open())return;
-            if (ec)
-            {
-                qWarning() << "Port Receive error: " <<QString::fromLocal8Bit(ec.message().c_str());
+            this->_readReady(frames);
+        } else if (ec) {
+            // 关闭/取消导致的中止，或句柄已关闭：停止接收循环，不再重新投递
+            if (ec == asio::error::operation_aborted || !handle->is_open()) {
                 return;
             }
+            // 其它临时错误：记录后继续监听，避免接收永久停止
+            qWarning() << "Port Receive error: "
+                       << QString::fromLocal8Bit(ec.message().c_str());
         }
-        // 继续监听下一个包
+        // 继续监听下一个包（关闭/中止分支已 return）
         do_read();
     });
-
 }

@@ -74,10 +74,11 @@ QList<QWidget*> ManageInterface::wigets() const
         auto node_plug_obj =(qvariant_cast<BaseModel*>(dataFlowGraphModel->nodeData(id,NodeRole::PlugPtr)));
         if (auto page = dynamic_cast<PageBase*>(node_plug_obj->obj()))
         {
-            qDebug()<<page;
+
             widges.append(page->ui());
         }
     }
+    qDebug()<<widges;
     return widges;
 }
 
