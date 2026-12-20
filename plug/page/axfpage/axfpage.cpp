@@ -5,7 +5,8 @@
 #include "axfpage.h"
 #include "AxfUI.h"
 #include "io/iointerface.h"
-
+#include "jlink/ajlinkarm.h"
+#include <QComboBox>
 AxfPage::AxfPage(QWidget* parent):
     PageBase(parent)
 {
@@ -13,6 +14,27 @@ AxfPage::AxfPage(QWidget* parent):
     m_ui = new AxfUI(parent);
     m_inputPorts << PLUG::InputType::IN_IO_RX;
     m_outputPorts << PLUG::OutputType::OUT_APP_SIGNAL;
+
+
+    connect(aui(),&AxfUI::configJlink,this,[this]()
+    {
+        auto m = this->aui()->memory();
+        QJsonObject obj;
+        QJsonArray array;
+        for (auto const& var:m)
+        {
+            QJsonObject a;
+            a["addr"] = double( var.start());
+            a["size"] = double( var.size());
+            array.append(a);
+        }
+        obj["readMemory"] = array;
+        m_client.publish(AJLinkArm::readConfigTopic(
+        this->aui()->jlinkdev()->currentData().toLongLong()
+            ).toStdString(),obj);
+    });
+
+
 
     m_busClient.subscribe(InterfaceBase::listTopic().toStdString(), [this](const std::string& str, const QJsonObject& obj) {
         qDebug()<<QString::fromStdString(str)<<obj;

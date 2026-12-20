@@ -9,7 +9,7 @@
 #include <QVector>
 #include <QStringList>
 #include <cstdint>
-#include "axfmemory.h"
+#include <axfmemory.h>   // 由 binfile::binfile 的 PUBLIC include 提供（lib/hex）
 
 class DwarfApp;
 

@@ -57,6 +57,7 @@ namespace PLUG{
         QString ch;//通道
         QString own_dev; //自己
         QString own_ch;
+        //TODO:toobject
     }Config;
     enum class  RT
     {

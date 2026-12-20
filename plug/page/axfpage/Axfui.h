@@ -7,7 +7,7 @@
 
 #include <QWidget>
 #include <QComboBox>
-
+#include "axfmodel.h"
 QT_BEGIN_NAMESPACE
 namespace Ui
 {
@@ -25,14 +25,17 @@ public:
     explicit AxfUI(QWidget* parent = nullptr);
     ~AxfUI() override;
     QComboBox* jlinkdev();
+    const QVector<AxfMemorySegment> & memory(){return m_memory;}
 private slots:
     void on_key_textChanged();
     void on_setBtn_clicked();
+signals:
+    void configJlink();
 private:
     Ui::AxfPage* ui;
     AxfTree* m_tree;
 private:
-
+    QVector<AxfMemorySegment> m_memory;
 };
 
 

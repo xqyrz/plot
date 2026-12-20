@@ -8,7 +8,9 @@
 #include "ui_AxfUI.h"
 
 #include "axftree.h"
-#include "axfmodel.h"
+
+
+
 #include <QDebug>
 AxfUI::AxfUI(QWidget* parent) :
 QWidget(parent)
@@ -36,10 +38,6 @@ void AxfUI::on_key_textChanged()
 
 void AxfUI::on_setBtn_clicked()
 {
-    qDebug()<<"clicked";
-    auto m =   m_tree->model()->checkedSegmentsFromValues();
-    for (auto& var:m)
-    {
-        qDebug()<<var.start()<<var.data();
-    }
+    m_memory =   m_tree->model()->checkedSegmentsFromValues();
+    emit configJlink();
 }

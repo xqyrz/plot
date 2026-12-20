@@ -138,12 +138,20 @@ void IOWPage::on_devOpen_clicked()
         obj["stop"] = m_ui->stop->currentText().toInt();
         obj["parity"] = m_ui->check->currentText();
         obj["flow"] = m_ui->contrl->currentText();
-        config.ch = QJsonDocument(obj).toJson();
+        //config.ch = QJsonDocument(obj).toJson();
+        QJsonObject _c;
+        _c["dev"] = config.dev;
+        _c["ch"] = obj;
+        m_client.publish(IOInterface::setConfigTopic(m_ui->ioobj->currentData().toLongLong()).toStdString(),_c);
         io->_setConfig(config);
+        QJsonObject openDev;
         if (io->status() == PLUG::OPEN_STATUS)
-            io->close();
+            openDev["data"] = PLUG::CLOSE_STATUS;
+
         else
-            io->open();
+            openDev["data"] = PLUG::OPEN_STATUS;
+
+        m_client.publish(IOInterface::openTopic(m_ui->ioobj->currentData().toLongLong()).toStdString(),openDev);
     }
     else
     {

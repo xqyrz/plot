@@ -33,8 +33,31 @@ public:
 
         m_inputPorts << PLUG::InputType::IN_IO_TX;
         m_outputPorts << PLUG::OutputType::OUT_IO_RX;
+
+
+        m_client.subscribe(setConfigTopic((qlonglong)this).toStdString(),[this](const std::string& topic, const QJsonObject& payload)
+        {
+            auto config = _getConfig();
+            if (payload.contains("dev"))
+            {
+                config.dev = payload["dev"].toString();
+            }
+            if (payload.contains("ch"))
+            {
+                config.ch =QJsonDocument(payload["ch"].toObject()).toJson();
+            }
+            _setConfig(config);
+        });
+        m_client.subscribe(openTopic((qlonglong)this).toStdString(),[this](const std::string& topic, const QJsonObject& payload)
+            {
+                auto s = payload["data"].toInt();
+                if (s == PLUG::OPEN_STATUS)open();
+                else close();
+            });
     };
     static QString statusTopic(qlonglong ptr){return headBase() +QString("io/status/%1").arg(ptr);};
+    static QString setConfigTopic(qlonglong ptr){return headBase() +QString("io/setConfig/%1").arg(ptr);};
+    static QString openTopic(qlonglong ptr){return headBase() +QString("io/open/%1").arg(ptr);};
     ~IOInterface() = default;
     virtual bool open() = 0;
     virtual bool close() = 0;

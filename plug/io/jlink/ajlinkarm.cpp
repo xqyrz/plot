@@ -1,46 +1,55 @@
 #include "ajlinkarm.h"
 #include "jlinkarm.h"
-#include <QTimer>
+#include <QTimerEvent>
 AJLinkArm::AJLinkArm(PLUG::Config config, QObject* parent)
     :IOInterface("aJlinkArm", config)
     ,_handle(new JlinkARM())
-,timer(new QTimer(this))
 {
     qDebug()<<"version:"<<_handle->jlinkGetDLLVersionFunc();
     addCallback(0,[this](const PLUG::Frame& frame)
-{
-    emit rx_frame(frame);
-});
-    connect(timer,&QTimer::timeout,[this]()
+        {
+            emit rx_frame(frame);
+        });
+
+    run();
+    m_client.subscribe(readConfigTopic(reinterpret_cast<qlonglong>(this)).toStdString(),[this](
+        const std::string& topic, const QJsonObject& payload)
     {
-        unsigned int addr = 0x2000041c;
-        union
+        qDebug()<<payload;
+        auto m = payload["readMemory"].toArray();
+        readMemory.clear();
+        for (auto const& var:m)
         {
-            float f;
-            unsigned int u32;
-        } value;
-        int ret = _handle->jlinkReadMemFunc(addr, 4,&(value.u32));
-        if (ret == 0)
-        {
-            qDebug() << "Address 0x" << QString::number(addr, 16)
-                     << value.f;
-        }
-        else
-        {
-            qDebug() << "Read failed, error code:" << ret;
+            auto obj = var.toObject();
+            auto addr = obj["addr"].toInt();
+            auto size = obj["size"].toInt();
+            //qDebug()<<addr<<size;
+            readMemory.append(AxfMemorySegment(addr,size));
         }
     });
 }
 
 AJLinkArm::~AJLinkArm()
 {
+    close();
     delete _handle;
 }
 
 void AJLinkArm::run()
 {
+    // 用 QObject 内建定时器替代 QTimer 成员；避免重复启动
+    if (timerId < 0) {
+        timerId = startTimer(m_interval);
+    }
+}
 
-timer->start(50);
+void AJLinkArm::timerEvent(QTimerEvent* event)
+{
+    if (event && event->timerId() == timerId) {
+        do_read();
+        return;
+    }
+    IOInterface::timerEvent(event);
 }
 
 bool AJLinkArm::open()
@@ -96,13 +105,23 @@ bool AJLinkArm::open()
     _handle->jlinkExecCommandFunc("ShowEmuInfo", 0, 0);
     qDebug()<<"Firmware: "<<buf;
 
-
+    setStatus(PLUG::OPEN_STATUS);
     return false;
 }
 
 bool AJLinkArm::close()
 {
-    return false;
+    setStatus(PLUG::CLOSE_STATUS);
+    // 先停止周期读取定时器
+    if (timerId >= 0) {
+        killTimer(timerId);
+        timerId = -1;
+    }
+    // 再关闭 JLink 设备
+    if (_handle && _handle->jlinkIsOpen()) {
+        _handle->jlinkClose();
+    }
+    return true;
 }
 
 int AJLinkArm::write(const PLUG::Frame&)
@@ -117,4 +136,24 @@ int AJLinkArm::write(const QList<PLUG::Frame>&)
 
 void AJLinkArm::do_read()
 {
+    if (!_handle || !_handle->jlinkIsOpen()) {
+        return;
+    }
+    for (AxfMemorySegment& seg : readMemory) {
+        if (seg.size() == 0) {
+            continue;
+        }
+        // 周期读取：把设备内存直接读进段自身的数据缓冲，原地更新
+        QByteArray& buf = seg.mutableData();
+        int ret = _handle->jlinkReadMemFunc(
+            static_cast<unsigned int>(seg.start()),
+            static_cast<int>(buf.size()),
+            buf.data());
+        qDebug()<<seg.start()<<seg.data();
+        if (ret != 0) {
+            qWarning() << "AJLinkArm read memory failed at 0x"
+                       << QString::number(seg.start(), 16)
+                       << "size" << buf.size() << "err" << ret;
+        }
+    }
 }

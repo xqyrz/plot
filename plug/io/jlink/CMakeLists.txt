@@ -26,6 +26,7 @@ target_include_directories(${JLINKARM}
 
 target_link_libraries(${JLINKARM}
         Qt${QT_VERSION_MAJOR}::Core
+        binfile::binfile
         nng
 )
 

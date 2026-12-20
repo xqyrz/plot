@@ -7,8 +7,6 @@ add_library(${PROJECT_NAME} SHARED
         axftree.cpp
         axfmodel.h
         axfmodel.cpp
-        axfmemory.h
-        axfmemory.cpp
         axfpage.h
         axfpage.cpp
         Axfui.cpp
@@ -48,8 +46,6 @@ add_executable(${PROJECT_NAME}test
         axftree.cpp
         axfmodel.h
         axfmodel.cpp
-        axfmemory.h
-        axfmemory.cpp
         axfpage.h
         axfpage.cpp
         Axfui.cpp

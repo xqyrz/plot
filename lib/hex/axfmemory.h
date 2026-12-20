@@ -6,6 +6,12 @@
 #ifndef PLOT_AXFMEMORY_H
 #define PLOT_AXFMEMORY_H
 
+#ifdef HEX_MYLIB_EXPORTS
+    #define AXFMEMORY_API __declspec(dllexport)
+#else
+    #define AXFMEMORY_API __declspec(dllimport)
+#endif
+
 #include <QByteArray>
 #include <QVector>
 #include <QString>
@@ -13,17 +19,20 @@
 #include <cstdint>
 
 // 单个连续内存段：[m_start, m_start + data.size())
-class AxfMemorySegment
+class AXFMEMORY_API AxfMemorySegment
 {
 public:
     AxfMemorySegment() = default;
     AxfMemorySegment(quint64 start, QByteArray data);
-
+    AxfMemorySegment(quint64 start, quint64 size);
     quint64    start() const { return m_start; }
     quint64    end() const { return m_start + static_cast<quint64>(m_data.size()); }
     quint64    size() const { return static_cast<quint64>(m_data.size()); }
     bool       isEmpty() const { return m_data.isEmpty(); }
     const QByteArray& data() const { return m_data; }
+    // 更新段内数据（保持起始地址不变），用于周期读取后原地刷新
+    void       setData(const QByteArray& data) { m_data = data; }
+    QByteArray& mutableData() { return m_data; }
 
     // 该地址是否落在本段内
     bool contains(quint64 address) const;
@@ -37,8 +46,13 @@ private:
     QByteArray m_data;
 };
 
+inline AxfMemorySegment::AxfMemorySegment(quint64 start, quint64 size)
+    :AxfMemorySegment(start, QByteArray(static_cast<int>(size), '\0'))
+{
+}
+
 // 内存镜像：由一个或多个连续段组成，统一按地址解析；字节序固定小端（目标 STM32/ARM）
-class AxfMemoryImage
+class AXFMEMORY_API AxfMemoryImage
 {
 public:
     // 从 hex / srecord / bin 文件加载，自动识别格式。失败返回 false 并写 error。
@@ -65,7 +79,7 @@ private:
 };
 
 // 一个勾选节点解析后的结果
-struct AxfResolvedValue
+struct AXFMEMORY_API AxfResolvedValue
 {
     enum class Status {
         Ok,             // 解析成功
