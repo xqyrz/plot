@@ -31,6 +31,7 @@ IOView::IOView(QWidget* parent) : QTableView(parent), model(new IoFrameModel(thi
     connect(this,&QWidget::customContextMenuRequested,this,[=](const QPoint& pos){
         QMenu menu(this);
        auto a =  menu.addAction(updateFlag()?"Stop":"Updata");
+        auto clear = menu.addAction("Clear");
        auto action = menu.exec(mapToGlobal(pos));
         if (action ==a)
         {
@@ -43,6 +44,10 @@ IOView::IOView(QWidget* parent) : QTableView(parent), model(new IoFrameModel(thi
             {
                 disconnect(model, &IoFrameModel::scrollToBottom, this, &IOView::scrollToBottom);
             }
+        }
+        else if (action == clear)
+        {
+            model->clearAll();
         }
     });
 

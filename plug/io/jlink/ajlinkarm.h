@@ -21,7 +21,7 @@ public:
     int write(const PLUG::Frame&) override;
     int write(const QList<PLUG::Frame>&) override;
 signals:
-        void rx_frame(const PLUG::Frame&);
+   void rx_frame(const PLUG::Frame&);
 public   slots:
     void tx_frame(const PLUG::Frame& frame){write(frame);};
 protected:
@@ -29,6 +29,7 @@ protected:
     void timerEvent(QTimerEvent* event) override;
 private:
     void do_read();
+    int _read(unsigned int addr, int len, char* buf) ;
 private:
     std::array<char, 1024> recv_buffer_;
     QVector<AxfMemorySegment> readMemory;

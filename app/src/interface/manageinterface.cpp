@@ -80,7 +80,7 @@ QList<QWidget*> ManageInterface::wigets() const
         if (auto page = dynamic_cast<PageBase*>(node_plug_obj->obj()))
         {
             if (page->getType() != InterfaceBase::PageBaseEnum)continue;
-            qDebug()<<page<<page->ui();
+       //     qDebug()<<page<<page->ui();
             widges.append(page->ui());
         }
     }

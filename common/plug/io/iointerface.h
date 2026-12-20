@@ -105,13 +105,14 @@ protected:
     {
         rCount += frames.size();
         rBuffer.append(frames);
-        for (auto frame : rBuffer)
+        for (auto& frame : rBuffer)
         {
-            for (auto& fun : _readReadyCallback)
-            {
-
-                fun(frame);
-            }
+            emit signals_OUT_IO_RX(frame);
+            //for (auto& fun : _readReadyCallback)
+            //{
+            //
+            //    fun(frame);
+            //}
         }
         rBuffer.clear();
     };

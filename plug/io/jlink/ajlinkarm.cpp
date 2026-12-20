@@ -67,6 +67,7 @@ bool AJLinkArm::open()
     else{
        // emit info((QString("device=%1").arg(CPU).toUtf8().data()));
     }
+
     if(_handle->jlinkTIFSelectFunc(JlinkARM::JLINKARM_TIF_SWD))
     {
     //    emit errInfo(swd_not);
@@ -78,6 +79,7 @@ bool AJLinkArm::open()
       //  emit info(QString("SWD模式"));
     }
     _handle->jlinkSetSpeedFunc(4000);
+
     if(_handle->jlinkConnectFunc()){
        qWarning()<< QString("<font color='red'>设置mcu速率为 %1kb 失败，检查连接</font>")
         .arg(4000);
@@ -100,6 +102,7 @@ bool AJLinkArm::open()
     qDebug()<<"ID : "<< _handle->jlinkGetIdFunc();
     qDebug()<<"CID: "<< _handle->jlinkGetCoreIdFunc();
     qDebug()<<"SPE: "<< _handle->jlinkGetSpeedFunc();
+    config.dev = QString("SH:%1").arg(_handle->jlinkGetSNFunc(),8,16);
     char buf[1024];
     _handle->jlinkGetFirmwareStringFunc(buf,sizeof(buf));
     _handle->jlinkExecCommandFunc("ShowEmuInfo", 0, 0);
@@ -113,10 +116,10 @@ bool AJLinkArm::close()
 {
     setStatus(PLUG::CLOSE_STATUS);
     // 先停止周期读取定时器
-    if (timerId >= 0) {
-        killTimer(timerId);
-        timerId = -1;
-    }
+   // if (timerId >= 0) {
+   //     killTimer(timerId);
+   //     timerId = -1;
+   // }
     // 再关闭 JLink 设备
     if (_handle && _handle->jlinkIsOpen()) {
         _handle->jlinkClose();
@@ -145,7 +148,7 @@ void AJLinkArm::do_read()
         }
         // 周期读取：把设备内存直接读进段自身的数据缓冲，原地更新
         QByteArray& buf = seg.mutableData();
-        int ret = _handle->jlinkReadMemFunc(
+        int ret = _read(
             static_cast<unsigned int>(seg.start()),
             static_cast<int>(buf.size()),
             buf.data());
@@ -155,5 +158,28 @@ void AJLinkArm::do_read()
                        << QString::number(seg.start(), 16)
                        << "size" << buf.size() << "err" << ret;
         }
+    }
+}
+
+int AJLinkArm::_read(unsigned int addr, int len, char* buf)
+{
+    static QList<PLUG::Frame> frames{
+        PLUG::Frame{
+        .RT =   PLUG::RT::RX
+            }
+    };
+
+    if (auto ret =  _handle->jlinkReadMemFunc(addr,len,buf))
+    {
+        return ret;
+    }
+    else
+    {
+      frames[0].info   =  this->config;
+      frames[0].info.ch = QString("0x%1").arg(addr,8,16,QChar('0'));
+      frames[0].time   =   QDateTime::currentDateTime();
+      frames[0].data = QByteArray((char*)buf, len);
+        _readReady(frames);
+      return ret;
     }
 }
