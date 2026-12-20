@@ -27,6 +27,7 @@ public:
     QComboBox* jlinkdev();
 private slots:
     void on_key_textChanged();
+    void on_setBtn_clicked();
 private:
     Ui::AxfPage* ui;
     AxfTree* m_tree;

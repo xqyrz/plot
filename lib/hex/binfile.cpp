@@ -11,7 +11,32 @@
 #include <iostream>
 #include <iomanip>
 #include <cstdlib>
+#include <algorithm>
+#include <cctype>
+
+// 根据文件扩展名选择 srecord 输入格式参数；未知扩展名交由 -guess 自动识别。
+// 注意：argv 中该参数必须位于文件名之后（见 get_simple_input 的解析顺序）。
+static std::string formatArgForFile(const std::string& filename)
+{
+    std::string lower = filename;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+    auto endsWith = [&](const char* suffix) -> bool {
+        const std::string s(suffix);
+        return lower.size() >= s.size()
+            && lower.compare(lower.size() - s.size(), s.size(), s) == 0;
+    };
+
+    if (endsWith(".bin") || endsWith(".raw")) return "-binary";
+    if (endsWith(".srec") || endsWith(".s19") || endsWith(".s28") ||
+        endsWith(".s37") || endsWith(".mot") || endsWith(".s")) return "-motorola";
+    if (endsWith(".hex") || endsWith(".ihex") || endsWith(".intel")) return "-intel";
+    return "-guess";
+}
+
 BinFile::BinFile(std::string filePath)
+    : m_filePath(std::move(filePath))
 {
 
 }
@@ -21,16 +46,21 @@ BinFile::~BinFile()
 }
 bool BinFile::load(std::string filePath)
 {
-    return _load(filePath);
+    m_filePath = std::move(filePath);
+    if (m_filePath.empty()) {
+        return false;
+    }
+    return _load(m_filePath);
 }
 
 bool BinFile::_load(std::string filename)
 {
     std::cout<<"load hex file:"<<filename<<std::endl;
     static  char ansy_app[] = "BinFile";
-	int argc = 0;
-    argc = 3;
-	char* argv[3] = {(char*)ansy_app, (char*)filename.data(), (char*)"-intel"};
+    std::string fmt = formatArgForFile(filename);
+    std::string path = filename;
+    int argc = 3;
+	char* argv[3] = {(char*)ansy_app, &path[0], &fmt[0]};
     m_data.clear();
     srecord::arglex_tool cmdline(argc, argv);
     cmdline.token_first();

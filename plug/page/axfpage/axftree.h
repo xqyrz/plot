@@ -6,7 +6,7 @@
 #define PLOT_AXFTREE_H
 
 #include <QTreeView>
-class AxfModel;
+#include "axfmodel.h"
 class AxfTree:public QTreeView
 {
     Q_OBJECT

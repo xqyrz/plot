@@ -8,6 +8,8 @@
 #include <QAbstractItemModel>
 #include <QVector>
 #include <QStringList>
+#include <cstdint>
+#include "axfmemory.h"
 
 class DwarfApp;
 
@@ -16,6 +18,22 @@ enum class AxfNodeType {
     FileGroup,  // 顶层：按源文件分组
     Variable,   // 变量行
     Member,     // 结构体/联合体成员 或 数组元素
+};
+
+// 8 字节通用值联合体：兼容 uint64/int64/double/float/uint32[2]/uint8[8] 等基本类型。
+// 小端布局：value.u8[0] 对应最低地址字节；节点只有 1 字节时只 u8[0] 有效。
+union AxfValue
+{
+    uint64_t  u64;
+    int64_t   i64;
+    double    dbl;
+    uint32_t  u32[2];
+    int32_t   i32[2];
+    float     flt[2];
+    uint16_t  u16[4];
+    int16_t   i16[4];
+    uint8_t   u8[8];
+    int8_t    i8[8];
 };
 
 struct AxfNode
@@ -30,6 +48,11 @@ struct AxfNode
     bool         visible   = true;  // 过滤后是否可见（由 applyFilter 计算）
     AxfNode*     parent = nullptr;
     QVector<AxfNode*> children;
+
+    // 节点携带的值：从内存镜像按 address/size 读出后写入，按 size 决定有效字节数。
+    // 只有 >= 1 且 <= 8 字节的节点才填得下；大于 8 字节请仍用 AxfMemoryImage 读取。
+    AxfValue     value{};        // 小端：u8[0] 为最低地址字节
+    bool         hasValue = false;
 };
 
 class AxfModel : public QAbstractItemModel
@@ -56,6 +79,56 @@ public:
     Qt::ItemFlags flags(const QModelIndex& index) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role = Qt::EditRole) override;
     void addNode(AxfNode* node);
+
+    // ===== 勾选 / 解析接口 =====
+    // 获取所有被勾选的节点（叶子节点，按树序遍历顺序）
+    QVector<AxfNode*> checkedNodes() const;
+    // 按内存镜像解析所有勾选节点，返回每个节点对应的有意义数值
+    QVector<AxfResolvedValue> resolveChecked(const AxfMemoryImage& image) const;
+    // 解析单个节点；childPath 为可选的路径后缀（如数组下标路径）
+    AxfResolvedValue resolveNode(AxfNode* node, const AxfMemoryImage& image,
+                                 const QString& childPath = QString()) const;
+
+    // ===== 勾选节点 -> 内存段 =====
+    // 把一批节点按各自 address/size 从镜像中读出字节，逐节点生成一个内存段。
+    // 镜像中读不到数据的节点会被跳过；若 failed 非空，记录这些节点。
+    QVector<AxfMemorySegment> toSegments(const QVector<AxfNode*>& nodes,
+                                         const AxfMemoryImage& image,
+                                         QVector<AxfNode*>* failed = nullptr) const;
+
+    // 便捷：所有勾选节点 -> 内存段（等价于 toSegments(checkedNodes(), image)）
+    QVector<AxfMemorySegment> checkedSegments(const AxfMemoryImage& image,
+                                              QVector<AxfNode*>* failed = nullptr) const;
+
+    // 把一批节点覆盖的地址区间合并成"单个"内存段：
+    // 段 = [min(address), max(address+size))，节点未覆盖的空洞用 filler 字节填充。
+    // 注意：若节点地址跨度很大会分配等于整段跨度的 QByteArray，慎用。
+    AxfMemorySegment mergeToSegment(const QVector<AxfNode*>& nodes,
+                                    const AxfMemoryImage& image,
+                                    unsigned char filler = 0) const;
+
+    // ===== 节点自带 value 的转换（无需再传镜像）=====
+    // 把镜像中的字节按各节点 address/size 灌入节点自身的 value 联合体（小端，仅 1..8 字节节点）。
+    // 返回成功灌入的节点数；失败/越界的节点 hasValue 置 false 并计入 failed。
+    int loadValues(const QVector<AxfNode*>& nodes, const AxfMemoryImage& image,
+                   QVector<AxfNode*>* failed = nullptr) const;
+    // 便捷：所有勾选节点 -> 灌值（等价于 loadValues(checkedNodes(), image)）
+    int loadCheckedValues(const AxfMemoryImage& image,
+                          QVector<AxfNode*>* failed = nullptr) const;
+
+    // 仅根据节点自身的 value 字段生成内存段：
+    // 按地址升序排列，地址连续的节点合并进同一个 AxfMemorySegment；
+    // 未 loadValues（hasValue=false）或 size 非 1..8 的节点会被跳过并计入 failed。
+    QVector<AxfMemorySegment> segmentsFromNodeValues(const QVector<AxfNode*>& nodes,
+                                                     QVector<AxfNode*>* failed = nullptr) const;
+    // 便捷：所有勾选节点 -> value -> 内存段（合并连续地址）
+    QVector<AxfMemorySegment> checkedSegmentsFromValues(QVector<AxfNode*>* failed = nullptr) const;
+
+    // 判断节点是否可勾选（叶子 + 非文件组）
+    static bool isCheckableNode(const AxfNode* node);
+    // 生成节点完整路径名（父链 + 自身）
+    static QString nodePath(const AxfNode* node);
+
 private:
     AxfNode* nodeForIndex(const QModelIndex& index) const;
     void clearNodes();
@@ -66,6 +139,9 @@ private:
     bool nodeMatches(AxfNode* node) const;
     // 可见子节点列表（rowCount/index 用）
     QVector<AxfNode*> visibleChildren(AxfNode* parent) const;
+
+    // 递归收集勾选节点
+    static void collectChecked(AxfNode* node, QVector<AxfNode*>& out);
 
     DwarfApp*    m_data;
     AxfNode*     m_root;

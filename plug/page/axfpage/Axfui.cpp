@@ -33,3 +33,13 @@ void AxfUI::on_key_textChanged()
     }
     m_tree->model()->setFilterText(ui->key->text().split(';'));
 }
+
+void AxfUI::on_setBtn_clicked()
+{
+    qDebug()<<"clicked";
+    auto m =   m_tree->model()->checkedSegmentsFromValues();
+    for (auto& var:m)
+    {
+        qDebug()<<var.start()<<var.data();
+    }
+}

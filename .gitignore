@@ -16,3 +16,4 @@ common/bus/protoc/
 cmake-build-*
 /lib/protobuf
 /.workbuddy/memory/*
+*.obj

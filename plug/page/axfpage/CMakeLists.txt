@@ -7,6 +7,8 @@ add_library(${PROJECT_NAME} SHARED
         axftree.cpp
         axfmodel.h
         axfmodel.cpp
+        axfmemory.h
+        axfmemory.cpp
         axfpage.h
         axfpage.cpp
         Axfui.cpp
@@ -28,6 +30,7 @@ target_link_libraries(${PROJECT_NAME}
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Widgets
         dwarfapp::dwarfapp
+        binfile::binfile
         nng
 )
 #if(WIN32)
@@ -45,6 +48,8 @@ add_executable(${PROJECT_NAME}test
         axftree.cpp
         axfmodel.h
         axfmodel.cpp
+        axfmemory.h
+        axfmemory.cpp
         axfpage.h
         axfpage.cpp
         Axfui.cpp
@@ -56,6 +61,7 @@ target_link_libraries(${PROJECT_NAME}test
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Widgets
         dwarfapp::dwarfapp
+        binfile::binfile
         nng
 )
 plug_target_link_common(${PROJECT_NAME}test)
