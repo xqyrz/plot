@@ -12,7 +12,7 @@
 #include <QDebug>
 AxfUI::AxfUI(QWidget* parent) :
 QWidget(parent)
-, ui(new Ui::AxfUI)
+, ui(new Ui::AxfPage)
 ,m_tree(new AxfTree(this))
 {
     ui->setupUi(this);
@@ -20,6 +20,11 @@ QWidget(parent)
 }
 
 AxfUI::~AxfUI() { delete ui; }
+
+QComboBox* AxfUI::jlinkdev()
+{
+    return ui->jlinkdev;
+}
 
 void AxfUI::on_key_textChanged()
 {

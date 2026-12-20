@@ -70,14 +70,14 @@ void IOBusManager::push_InterfaceListUpdate(QList<InterfaceBase*> result)
         QJsonObject interface;
         interface["id"] =  (qint64)(var);
         interface["name"] =  var->getName();
-        if (var->getType() == InterfaceBase::IOInterfaceEnum)
+       // if (var->getType() == InterfaceBase::IOInterfaceEnum)
         {
             array.append(interface);
         }
     }
-    meta["io"] = array;
+    meta["plug"] = array;
 
-    m_client.publish("io/list",meta);
+    m_client.publish(InterfaceBase::listTopic().toStdString(),meta);
 }
 void IOBusManager::setReplay(const std::string& filter, IOBusManager::ReplayHandler replayhandler)
 {
@@ -92,5 +92,5 @@ void IOBusManager::publishListChanged()
 {
     bus::IOEvent ev;
     ev.kind = bus::IOEvent::LIST_CHANGED;
-    m_client.publish("io/list", ev.toJson());
+    m_client.publish(InterfaceBase::listTopic().toStdString(), ev.toJson());
 }

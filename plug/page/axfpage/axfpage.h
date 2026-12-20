@@ -6,6 +6,8 @@
 #define PLOT_AXFPAGE_H
 #include "page/pagebase.h"
 #include <QWidget>
+class IOInterface;
+class AxfUI;
 class AxfPage:public PageBase
 {
     Q_OBJECT
@@ -14,8 +16,13 @@ class AxfPage:public PageBase
 public:
     explicit AxfPage(QWidget* parent=nullptr);
     ~AxfPage() override{};
+public slots:
+    void upDateIOobj();
 private:
-
+    void _setJlinkobjs( QList<IOInterface*>);
+    AxfUI* aui();
+private:
+   QList<IOInterface*> m_ioObjs;
 };
 
 

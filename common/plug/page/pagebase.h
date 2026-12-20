@@ -14,7 +14,7 @@ Q_OBJECT
 public:
     PageBase(QWidget* parent=nullptr);
     ~PageBase();
-         QWidget* ui(){return m_ui;};
+    QWidget* ui();
 protected:
     inline static const  QString KEY =QStringLiteral("key");
     inline static const  QString CONFIG_KEY =QStringLiteral("config");

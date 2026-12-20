@@ -57,6 +57,7 @@ public:
     {
         DefaultEnum,
         IOInterfaceEnum,
+        PageBaseEnum
     };
 public:
     static QString headBase(){return "itf/";};

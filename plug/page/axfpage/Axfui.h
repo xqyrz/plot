@@ -6,14 +6,15 @@
 #define PLOT_AXFUI_H
 
 #include <QWidget>
-
+#include <QComboBox>
 
 QT_BEGIN_NAMESPACE
 namespace Ui
 {
-    class AxfUI;
+    class AxfPage;
 }
 class AxfTree;
+
 QT_END_NAMESPACE
 
 class AxfUI : public QWidget
@@ -23,10 +24,11 @@ class AxfUI : public QWidget
 public:
     explicit AxfUI(QWidget* parent = nullptr);
     ~AxfUI() override;
+    QComboBox* jlinkdev();
 private slots:
     void on_key_textChanged();
 private:
-    Ui::AxfUI* ui;
+    Ui::AxfPage* ui;
     AxfTree* m_tree;
 private:
 

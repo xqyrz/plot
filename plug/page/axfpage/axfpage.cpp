@@ -5,6 +5,7 @@
 #include "axfpage.h"
 #include "AxfUI.h"
 #include "io/iointerface.h"
+
 AxfPage::AxfPage(QWidget* parent):
     PageBase(parent)
 {
@@ -13,16 +14,53 @@ AxfPage::AxfPage(QWidget* parent):
     m_inputPorts << PLUG::InputType::IN_IO_RX;
     m_outputPorts << PLUG::OutputType::OUT_APP_SIGNAL;
 
-    m_busClient.subscribe("plug/list", [this](const std::string& str, const QJsonObject& obj) {
+    m_busClient.subscribe(InterfaceBase::listTopic().toStdString(), [this](const std::string& str, const QJsonObject& obj) {
         qDebug()<<QString::fromStdString(str)<<obj;
-        auto io = obj.value("io").toArray();
+        auto io = obj.value("plug").toArray();
         QList<IOInterface*> io_s;
         for (const auto& var:io)
         {
             const auto & obj = var.toObject();
             const auto raw = static_cast<qint64>(obj.value("id").toDouble());
-            io_s.append(reinterpret_cast<IOInterface*>(static_cast<uintptr_t>(raw)));
+            if ( auto jlinkIo = reinterpret_cast<IOInterface*>(static_cast<uintptr_t>(raw)))
+            {
+                if (jlinkIo->getName() == "ajink")
+                {
+                    io_s.append(jlinkIo);
+                }
+            }
+
         }
-        setIOobjs(io_s);
+        _setJlinkobjs(io_s);
     });
+}
+void AxfPage::upDateIOobj()
+{
+    QString old_io;
+    if (aui()->jlinkdev()->count() &&aui()->jlinkdev()->currentIndex()>=0)
+    {
+        old_io = aui()->jlinkdev()->currentText();
+    }
+    aui()->jlinkdev()->clear();
+    for (auto & var:m_ioObjs)
+    {
+        aui()->jlinkdev()->addItem(var->getName(),reinterpret_cast<qlonglong>(var));
+    }
+
+    aui()->jlinkdev()->setCurrentText(old_io);
+    if (aui()->jlinkdev()->count() &&aui()->jlinkdev()->currentIndex()<0)
+    {
+        aui()->jlinkdev()->setCurrentIndex(0);
+    }
+}
+void AxfPage::_setJlinkobjs(QList<IOInterface*> _objs)
+{
+    m_ioObjs = _objs;
+
+    QMetaObject::invokeMethod(this, "upDateIOobj", Qt::QueuedConnection);
+}
+
+AxfUI* AxfPage::aui()
+{
+    return qobject_cast<AxfUI*>(m_ui);
 }

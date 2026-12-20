@@ -51,15 +51,20 @@ IOWPage::IOWPage(QWidget *parent) :
     m_busClient.start();
     // 订阅状态与列表事件：SUB 线程只置脏标志，不直接访问 UI
     subscribeTpices.append(
-    m_busClient.subscribe("io/list", [this](const std::string& str, const QJsonObject& obj) {
+    m_busClient.subscribe(InterfaceBase::listTopic().toStdString(), [this](const std::string& str, const QJsonObject& obj) {
        qDebug()<<QString::fromStdString(str)<<obj;
-        auto io = obj.value("io").toArray();
+        auto io = obj.value("plug").toArray();
         QList<IOInterface*> io_s;
         for (const auto& var:io)
         {
             const auto & obj = var.toObject();
             const auto raw = static_cast<qint64>(obj.value("id").toDouble());
-            io_s.append(reinterpret_cast<IOInterface*>(static_cast<uintptr_t>(raw)));
+            if (auto io = reinterpret_cast<IOInterface*>(static_cast<uintptr_t>(raw)))
+            {
+                if (io->getType() == InterfaceBase::IOInterfaceEnum)
+                io_s.append(io);
+            }
+
         }
         setIOobjs(io_s);
     }));
@@ -283,7 +288,7 @@ void IOWPage::on_ioobj_currentIndexChanged(int index)
 //   回调运行在 SUB 线程，这里用 invokeMethod 转发到 GUI 线程再刷新 UI。
 void IOWPage::on_busPoll_timeout()
 {
-  m_busClient.request("io/list", QJsonObject(),
+  m_busClient.request(InterfaceBase::listTopic().toStdString(), QJsonObject(),
       [this](const QJsonObject& reply) {
          // qDebug()<<"reply:"<<reply;
           QMetaObject::invokeMethod(this, [this, reply]() {

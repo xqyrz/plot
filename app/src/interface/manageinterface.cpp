@@ -79,11 +79,12 @@ QList<QWidget*> ManageInterface::wigets() const
         auto node_plug_obj =(qvariant_cast<BaseModel*>(dataFlowGraphModel->nodeData(id,NodeRole::PlugPtr)));
         if (auto page = dynamic_cast<PageBase*>(node_plug_obj->obj()))
         {
-
+            if (page->getType() != InterfaceBase::PageBaseEnum)continue;
+            qDebug()<<page<<page->ui();
             widges.append(page->ui());
         }
     }
-    qDebug()<<widges;
+   // qDebug()<<widges;
     return widges;
 }
 
@@ -107,6 +108,14 @@ QObject(parent)
     {
         // plugins 目录里除了插件，还可能有插件私有的依赖库（nngd.dll / plugcommond.dll 等），
         // 只处理动态库，且先确认它确实导出了 Qt 插件入口点，避免把依赖库当插件解析
+        auto ok = info.fileName().contains("d.dll");
+//#ifdef QT_DEBUG
+//   if (!ok) continue;
+//#else
+//        if (ok) continue;
+//#endif
+
+
         if (!QLibrary::isLibrary(info.fileName()))
             continue;
 
@@ -160,7 +169,8 @@ QObject(parent)
 
 
 
-    IOBusManager::instance()->setReplay("io/list",[this](const std::string& topic, const QJsonObject& payload)-> QJsonObject
+    IOBusManager::instance()->setReplay(InterfaceBase::listTopic().toStdString(),
+        [this](const std::string& topic, const QJsonObject& payload)-> QJsonObject
     {
         emitList();
         return {};
