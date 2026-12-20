@@ -24,6 +24,7 @@ public:
     virtual ~InterfaceBase()
     {
     }
+    static QString listTopic(){return headBase() +QString("list");};
     const char* getSignal(PLUG::OutputType index) const;
     const char* getSlot(PLUG::InputType index) const;
     const char* getSignal(int index) const

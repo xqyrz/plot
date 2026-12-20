@@ -28,7 +28,7 @@ include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${PLUG_INCLUDE_PATH}
 )
-#set(CMAKE_FOLDER "PLUG")
+# CMAKE_FOLDER 继承自顶层 "Plug"，所有目标直接归入 "Plug"，不再做二级分组。
 add_subdirectory(io)
 add_subdirectory(ioapp)
 add_subdirectory(page)

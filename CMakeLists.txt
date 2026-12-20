@@ -131,7 +131,7 @@ include_directories(
 file(GLOB PlugBase_SRC_FILES_H
         "${CMAKE_CURRENT_SOURCE_DIR}/common/plug/*.h"
 )
-file(GLOB PlugBase_SRC_FILES
+file(GLOB  PlugBase_SRC_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/common/plug/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/common/plug/*.h"
 )
@@ -176,10 +176,17 @@ find_package(OpenCV REQUIRED)
 
 
 
+# ============ IDE 解决方案文件夹分组（只做一级分类）============
+# 顶层已开启 USE_FOLDERS（见文件开头）。
+# CMAKE_FOLDER 会在 add_subdirectory 时被子目录继承，并在其中创建的目标上
+# 写入 FOLDER 属性（VS 里即体现为"运行/调试配置"和解决方案资源管理器中的文件夹）。
+# 每个大类只设一次，子目录内不再细分，所有目标直接挂在对应一级文件夹下。
+set(CMAKE_FOLDER "Lib")
 add_subdirectory(lib)
 
 # 公共接口库：InterfaceBase / PageBase / IOInterface / IOAPPInterface 只编译这一份，
 # app 与所有插件链接同一个 plugcommon.dll，避免每个 DLL 各有一份元对象与 vtable
+set(CMAKE_FOLDER "Common")
 add_subdirectory(common/plug)
 
 # 链接公共接口库，并把 plugcommon.dll 拷到目标输出目录
@@ -194,11 +201,13 @@ function(plug_target_link_common target_name)
 endfunction()
 
 # 添加子目录
+set(CMAKE_FOLDER "Plug")
 add_subdirectory(plug)
 
+set(CMAKE_FOLDER "Demo")
 add_subdirectory(demo)
 
-
+set(CMAKE_FOLDER "App")
 add_subdirectory(app)
 
 #add_custom_target(install_all

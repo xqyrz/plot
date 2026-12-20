@@ -1,4 +1,4 @@
-﻿#set(CMAKE_FOLDER "LIB")
+﻿# CMAKE_FOLDER 继承自顶层 "Lib"，所有目标直接归入 "Lib"，不再做二级分组。
 add_subdirectory(nodes)
 add_subdirectory(qwindowkit)
 add_subdirectory(ads)

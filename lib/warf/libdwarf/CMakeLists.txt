@@ -70,8 +70,14 @@ endif()
 
 
 # set target folder on IDE
+# 若从上层继承了 CMAKE_FOLDER（本工程为 "Lib"），统一归入该一级文件夹，
+# 不再使用 libdwarf 自带的 src/lib/... 细粒度分组；单独构建 libdwarf 时保持原样。
 macro(set_folder target folder)
-  set_target_properties(${target} PROPERTIES FOLDER ${folder})
+  if(CMAKE_FOLDER)
+    set_target_properties(${target} PROPERTIES FOLDER ${CMAKE_FOLDER})
+  else()
+    set_target_properties(${target} PROPERTIES FOLDER ${folder})
+  endif()
 endmacro()
 
 # set source groups on IDE

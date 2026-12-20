@@ -1,4 +1,4 @@
-﻿set(CMAKE_FOLDER "DEMO")
+﻿# CMAKE_FOLDER 继承自顶层 "Demo"，所有目标直接归入 "Demo"，不再做二级分组。
 add_subdirectory(sqlite)
 #add_subdirectory(jlinkTest)
 add_subdirectory(testhex)
