@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.16)
 project(iowpage VERSION 0.1 LANGUAGES CXX)
 
 
@@ -23,12 +23,14 @@ configure_file(
 
 list(FILTER SRC_FILES EXCLUDE REGEX "main\\.cpp$")
 add_library(${PROJECT_NAME} SHARED
-        ${PlugBase_SRC_FILES}
-        ${PAGE_SRC_FILES}
         ${SRC_FILES}
         # ---- 消息总线：iomsg.h 为 header-only（nng + QJson），无需 .pb.cc ----
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
+
+# 公共接口类（InterfaceBase / PageBase / IOInterface）由 plugcommon.dll 提供，
+# 本插件不再重复编译，天然就有 IOInterface::statusChanged 与 staticMetaObject
+plug_target_link_common(${PROJECT_NAME})
 #add_executable(${IOPAGE}
 #                ${SRC_FILES}
 #               main.c

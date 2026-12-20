@@ -7,8 +7,6 @@ file(GLOB_RECURSE SRC_FILES
 
 )
 add_library(${APORT_LIB} SHARED
-        ${PlugBase_SRC_FILES}
-        ${IO_SRC_FILES}
         ${SRC_FILES}
 
         ${BUS_PATH}/bus.h
@@ -16,6 +14,9 @@ add_library(${APORT_LIB} SHARED
 
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
+
+# 公共接口类改由 plugcommon.dll 提供，不在本 DLL 内重复编译（共享同一份元对象与 vtable）
+plug_target_link_common(${APORT_LIB})
 
 target_compile_definitions(${APORT_LIB} PRIVATE P_LIBRARY)
 MESSAGE("APORT_LIB ${APORT_LIB}")

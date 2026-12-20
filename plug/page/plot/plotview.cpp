@@ -43,7 +43,7 @@ PlotView* PlotView::m_plotView = nullptr;
 }*/
 PlotView::~PlotView()
 {
-    qInfo()<<"~PlotView";
+   // qInfo()<<"~PlotView";
 }
 void PlotView::expandAll() const {
 	_treeView->expandAll();

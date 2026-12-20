@@ -1,4 +1,4 @@
-﻿project(opencvTest)
+project(opencvTest)
 cmake_minimum_required(VERSION 3.16)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -16,7 +16,7 @@ add_executable(${PROJECT_NAME}
         ${SRC_FILES}
 )
 #find_package(qView REQUIRED)
-target_link_libraries(${PROJECT_NAME} PRIVATE
+target_link_libraries(${PROJECT_NAME}
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Gui
         Qt${QT_VERSION_MAJOR}::Widgets
@@ -32,8 +32,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# 本目标通过 plotpage.dll 的导入库使用 InterfaceBase，需声明为 dllimport
-target_compile_definitions(${PROJECT_NAME} PRIVATE INTERFACEBASE_DLL_IMPORT)
+# InterfaceBase 等公共接口类由 plugcommon.dll 提供（不再是 plotpage.dll 的导出）
+plug_target_link_common(${PROJECT_NAME})
 
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")

@@ -14,5 +14,5 @@ common/bus/protoc/
 *.dll
 *.exe
 cmake-build-*
-/.workbuddy/memory/2026-12-13.md
 /lib/protobuf
+/.workbuddy/memory/*

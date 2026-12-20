@@ -9,13 +9,14 @@ file(GLOB_RECURSE SRC_FILES
 
 )
 add_library(${ATCPSERVER_LIB} SHARED
-        ${PlugBase_SRC_FILES}
-        ${IO_SRC_FILES}
         ${SRC_FILES}
         ${BUS_PATH}/bus.h
         ${BUS_PATH}/bus.cpp
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
+
+# 公共接口类改由 plugcommon.dll 提供
+plug_target_link_common(${ATCPSERVER_LIB})
 
 MESSAGE("ATCPSERVER_LIB ${ATCPSERVER_LIB}")
 target_include_directories(${ATCPSERVER_LIB}

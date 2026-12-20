@@ -26,7 +26,9 @@
 #include "shared/widgetframe/windowbutton.h"
 
 #include "../common/plug/io/iointerface.h"
+#include "../plug/page/plot/plotcommon.h"
 #include "mdb.h"
+#include "src/config/configbrowserdialog.h"
 #include "src/page/maindock.h"
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
@@ -132,7 +134,16 @@ void MainWindow::installWindowAgent() {
         connect(this, &MainWindow::themeChanged, darkAction, [this, darkAction]() {
             darkAction->setChecked(currentTheme == Dark); //
         });
-
+        auto configAction = new QAction(tr("config"), menuBar);
+        configAction->setCheckable(true);
+        connect(configAction, &QAction::triggered, this, [this, configAction](bool checked) {
+            Q_UNUSED(checked);
+            showConfig();
+            configAction->setChecked(false); // 对话框是模态的，关掉后复位勾选状态
+        });
+        connect(this, &MainWindow::themeChanged, darkAction, [this, darkAction]() {
+            darkAction->setChecked(currentTheme == Dark); //
+        });
 #ifdef Q_OS_WIN
         auto noneAction = new QAction(tr("None"), menuBar);
         noneAction->setData(QStringLiteral("none"));
@@ -233,6 +244,7 @@ void MainWindow::installWindowAgent() {
         // Real menu
         auto settings = new QMenu(tr("Settings(&S)"), menuBar);
         settings->addAction(darkAction);
+        settings->addAction(configAction);
 
 #ifdef Q_OS_WIN
         settings->addSeparator();
@@ -357,22 +369,10 @@ void MainWindow::loadStyleSheet(Theme theme) {
         Q_EMIT themeChanged();
     }
 
-    QTimer::singleShot(100, this, [this, theme]() {
-       auto objs = MDB::instance()->get(InterfaceBase::keyStr(InterfaceBase::IOOBJS));
-        QList<IOInterface*> ios;
-        for (auto& var:objs)
-        {
-           auto obj=reinterpret_cast<InterfaceBase*>(var.toULongLong());
+}
 
-            if (obj->getType() == InterfaceBase::IOInterfaceEnum)
-            {
-                ios.append(static_cast<IOInterface*>(obj));
-            }
-        }
-        for (auto& var:objs)
-        {
-            auto obj=reinterpret_cast<InterfaceBase*>(var.toULongLong());
-            obj->fun(InterfaceBase::keyStr(IOInterface::IOOBJS),&ios);
-        }
-    });
+void MainWindow::showConfig() {
+    // 使用应用插件实际使用的 QSettings 作用域（XQYR / plot）
+    ConfigBrowserDialog dialog( this);
+    dialog.exec();
 }

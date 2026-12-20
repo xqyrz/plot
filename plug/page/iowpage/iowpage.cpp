@@ -39,11 +39,6 @@ IOWPage::IOWPage(QWidget *parent) :
     m_ui->textBrowser->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_ui->textBrowser->setLineWrapMode(QTextEdit::WidgetWidth);
     m_ui->textBrowser->setWordWrapMode(QTextOption::WrapAnywhere);
-    m_funs.insert(keyStr(IOOBJS),[this](const void*  data)
-    {
-        auto _d =static_cast<const QList<IOInterface*>*>(data);
-        if (_d)setIOobjs(*_d);
-    });
 
     QSettings set;
     old_io =  set.value("IOWPage/io").toString();
@@ -55,7 +50,7 @@ IOWPage::IOWPage(QWidget *parent) :
     // ==== 接入进程内消息总线（topic pub/sub）====
     m_busClient.start();
     // 订阅状态与列表事件：SUB 线程只置脏标志，不直接访问 UI
-
+    subscribeTpices.append(
     m_busClient.subscribe("io/list", [this](const std::string& str, const QJsonObject& obj) {
        qDebug()<<QString::fromStdString(str)<<obj;
         auto io = obj.value("io").toArray();
@@ -67,20 +62,17 @@ IOWPage::IOWPage(QWidget *parent) :
             io_s.append(reinterpret_cast<IOInterface*>(static_cast<uintptr_t>(raw)));
         }
         setIOobjs(io_s);
-    });
-
-
-
+    }));
     m_busPollTimer = startTimer(1000);
-    //QTimer::singleShot(1,this,[this]()
-    //{
-    //    on_busPoll_timeout();
-    //});
 }
 
 IOWPage::~IOWPage() {
     m_busClient.stop();
     killTimer(m_busPollTimer);
+    for (auto & var: subscribeTpices){
+        m_busClient.unsubscribe(var);
+    };
+
     delete m_ui;
 }
 void IOWPage::timerEvent(QTimerEvent* event) {
@@ -144,7 +136,10 @@ void IOWPage::on_devOpen_clicked()
         obj["flow"] = m_ui->contrl->currentText();
         config.ch = QJsonDocument(obj).toJson();
         io->_setConfig(config);
-        io->open();
+        if (io->status() == PLUG::OPEN_STATUS)
+            io->close();
+        else
+            io->open();
     }
     else
     {
@@ -159,12 +154,16 @@ void IOWPage::slots_IN_IO_RX(const PLUG::Frame& frame)
 void IOWPage::setIOobjs(const QList<IOInterface*>& _objs){
 
     m_ioObjs = _objs;
+
+    QMetaObject::invokeMethod(this, "upDateIOobj", Qt::QueuedConnection);
+}
+void IOWPage::upDateIOobj()
+{
     if (m_ui->ioobj->count() &&m_ui->ioobj->currentIndex()>=0)
     {
         old_io = m_ui->ioobj->currentText();
-        m_ui->ioobj->clear();
-
     }
+    m_ui->ioobj->clear();
     for (auto & var:m_ioObjs)
     {
         m_ui->ioobj->addItem(var->getName(),reinterpret_cast<qlonglong>(var));
@@ -202,6 +201,27 @@ void IOWPage::setIOobjs(const QList<IOInterface*>& _objs){
         flag = true;
     }
 }
+void IOWPage::ioStatusChanged()
+{
+    if (auto obj = reinterpret_cast<IOInterface*>(sender())){
+        if (m_ui->ioobj->currentData().toLongLong() == (qlonglong)(obj))
+        {
+            switch (obj->status())
+            {
+                case PLUG::OPEN_STATUS:
+                m_ui->devOpen->setText("关闭");
+                m_ui->devOpen->setStyleSheet("background-color: #2ecc71;");
+                break;
+            case PLUG::CLOSE_STATUS:
+            case PLUG::FAIL_STATUS:
+           default:
+                m_ui->devOpen->setText("打开");
+                m_ui->devOpen->setStyleSheet("background-color: #a4b0be;");
+                break;
+            }
+        }
+    }
+}
 void IOWPage::on_ioobj_currentIndexChanged(int index)
 {
     QSettings set;
@@ -210,6 +230,7 @@ void IOWPage::on_ioobj_currentIndexChanged(int index)
     {
         if (auto io =reinterpret_cast<IOInterface*>(static_cast<uintptr_t>( m_ui->ioobj->currentData().toLongLong())))
         {
+            connect(io,&IOInterface::statusChanged,this,&IOWPage::ioStatusChanged);
             m_ui->port->clear();
             auto config = io->getConfig();
             auto old_com =m_ui->port->currentText();
@@ -227,6 +248,16 @@ void IOWPage::on_ioobj_currentIndexChanged(int index)
             }
             QString name = io->getName();
             qDebug()<<name<<IOInterface::statusTopic((qlonglong)io);
+            if (io->getName() == "aport")
+            {
+                QString key = QString("IOWPage/iodev/%1/").arg(io->getName());
+                m_ui->port->setCurrentText(set.value(key+"port",m_ui->port->currentText()).toString());
+                m_ui->baud->setCurrentText(set.value(key+"baud","9600").toString());
+                m_ui->bit->setCurrentText(set.value(key+"bit","8").toString());
+                m_ui->stop->setCurrentText(set.value(key+"stop","0").toString());
+                m_ui->check->setCurrentText(set.value(key+"check","NONE").toString());
+                m_ui->contrl->setCurrentText(set.value(key+"flow","NONE").toString());
+            }
             m_client.subscribe(IOInterface::statusTopic((qlonglong)io).toStdString()
                 ,[this,name](const std::string& topic, const QJsonObject& payload)
             {

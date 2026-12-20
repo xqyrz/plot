@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.16)
 project(plot VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_NO_SYSTEM_FROM_IMPORTED TRUE)
 add_compile_options(
@@ -177,6 +177,22 @@ find_package(OpenCV REQUIRED)
 
 
 add_subdirectory(lib)
+
+# 公共接口库：InterfaceBase / PageBase / IOInterface / IOAPPInterface 只编译这一份，
+# app 与所有插件链接同一个 plugcommon.dll，避免每个 DLL 各有一份元对象与 vtable
+add_subdirectory(common/plug)
+
+# 链接公共接口库，并把 plugcommon.dll 拷到目标输出目录
+# （exe 与每个插件 DLL 运行时都得能找到它）
+# 注意：这里用 plain 签名，和工程内绝大多数 target_link_libraries 写法一致
+function(plug_target_link_common target_name)
+    target_link_libraries(${target_name} plugcommon)
+    add_custom_command(TARGET ${target_name} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:plugcommon>
+            $<TARGET_FILE_DIR:${target_name}>)
+endfunction()
+
 # 添加子目录
 add_subdirectory(plug)
 

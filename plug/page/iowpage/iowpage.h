@@ -32,6 +32,8 @@ private slots:
 public slots:
    void slots_IN_IO_RX(const PLUG::Frame&) override;
    void setIOobjs(const QList<IOInterface*>&);
+   void upDateIOobj();
+   void ioStatusChanged();
 private slots:
    void on_ioobj_currentIndexChanged(int index);
 public:
@@ -41,11 +43,11 @@ private:
     QQueue<PLUG::Frame> m_rFrames;
     int m_rTimer{0};
 
-    // 消息总线客户端（REQ 主动获取 + SUB 订阅变更）
-    msgbus::BusClient m_busClient;
+
     int m_busPollTimer{0};              // 定时拉取（GUI 线程）
     QList<IOInterface*> m_ioObjs;
     QString old_io;
+    QList<msgbus::BusClient::SubHandle> subscribeTpices;
 };
 
 

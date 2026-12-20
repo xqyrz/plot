@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 25137 on 2026/10/10.
 //
 
@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
+#include <QLibrary>
 #include <QPluginLoader>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -60,6 +61,10 @@ static PlugData dealPlug( QPluginLoader* pluginLoader)
         plugData.out = obj->outputPorts();
 
     }
+    if (!pluginLoader->unload())
+    {
+        qWarning() << "unload failed:" << pluginLoader->errorString();
+    }
     return plugData;
 }
 
@@ -100,6 +105,27 @@ QObject(parent)
     QDir path = QDir(plugins);
     foreach (QFileInfo info, path.entryInfoList(QDir::Files | QDir::NoDotAndDotDot))
     {
+        // plugins 目录里除了插件，还可能有插件私有的依赖库（nngd.dll / plugcommond.dll 等），
+        // 只处理动态库，且先确认它确实导出了 Qt 插件入口点，避免把依赖库当插件解析
+        if (!QLibrary::isLibrary(info.fileName()))
+            continue;
+
+        {
+            QLibrary probe(info.absoluteFilePath());
+            if (!probe.load())
+            {
+                qWarning() << info.absoluteFilePath() << probe.errorString();
+                continue;
+            }
+            const bool isQtPlugin = probe.resolve("qt_plugin_instance") != nullptr;
+            probe.unload();
+            if (!isQtPlugin)
+            {
+                qDebug() << "skip dependency library:" << info.fileName();
+                continue;
+            }
+        }
+
         QPluginLoader pluginLoader(info.absoluteFilePath());
         if (pluginLoader.load())
         {

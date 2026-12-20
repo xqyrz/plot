@@ -12,11 +12,12 @@ file(GLOB_RECURSE SRC_FILES
 )
 MESSAGE("SRC_FILES: ${SRC_FILES}")
 add_library(${SELFIOAPP_LIB} SHARED
-        ${PlugBase_SRC_FILES}
-        ${IOAPP_SRC_FILES}
         ${SRC_FILES}
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
+
+# 公共接口类改由 plugcommon.dll 提供
+plug_target_link_common(${SELFIOAPP_LIB})
 
 target_include_directories(${SELFIOAPP_LIB}
         PUBLIC

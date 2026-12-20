@@ -8,14 +8,15 @@ file(GLOB_RECURSE HEAD_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
 )
 add_library(${JLINKARM} SHARED
-        ${PlugBase_SRC_FILES}
-        ${IO_SRC_FILES}
         ${SRC_FILES}
         ${HEAD_FILES}
         ${BUS_PATH}/bus.h
         ${BUS_PATH}/bus.cpp
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
+
+# 公共接口类改由 plugcommon.dll 提供
+plug_target_link_common(${JLINKARM})
 
 target_include_directories(${JLINKARM}
         PUBLIC

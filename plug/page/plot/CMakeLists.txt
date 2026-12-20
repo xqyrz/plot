@@ -13,16 +13,17 @@ file(GLOB_RECURSE SRC_FILES
 file(GLOB_RECURSE exclude_main "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
 list(REMOVE_ITEM SRC_FILES ${exclude_main})
 add_library(${PROJECT_NAME} SHARED
-        ${PlugBase_SRC_FILES}
-        ${PAGE_SRC_FILES}
         ${SRC_FILES}
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
         )
 
+# 公共接口类（InterfaceBase 等）改由 plugcommon.dll 提供，本 DLL 不再重复编译，
+# 因此也不需要 INTERFACEBASE_EXPORTS
+plug_target_link_common(${PROJECT_NAME})
+
 # 让本 DLL 导出 PlotView 等类（供 opencvTest 等目标直接链接使用）
 target_compile_definitions(${PROJECT_NAME} PRIVATE
         PLOTPAGE_LIBRARY
-        INTERFACEBASE_EXPORTS
         QCUSTOMPLOT_COMPILE_LIBRARY# 编译本 DLL 时，QCP 类按 dllexport
 )
 

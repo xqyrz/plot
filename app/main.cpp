@@ -17,6 +17,8 @@ int main(int argc, char *argv[]) {
     qputenv("QSG_RHI_BACKEND", "d3d12");
     qputenv("QSG_RHI_HDR", "scrgb");
     qputenv("QT_QPA_DISABLE_REDIRECTION_SURFACE", "1");
+    QCoreApplication::setOrganizationName("XQYR");
+    QCoreApplication::setApplicationName("APP");
     SfLogger::instance("APP");
     qRegisterMetaType<QList<PLUG::Frame>>("QList<IO::Frame>");
     qRegisterMetaType<QItemSelection>("QItemSelection");//TODO:未来的熊，你要找到哪里在

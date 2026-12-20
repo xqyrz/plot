@@ -17,13 +17,14 @@ add_executable(${APP_NAME} ${SRC_FILES}
         #${PAGE_SRC_FILES_H}
         ${BUS_PATH}/bus.h
         ${BUS_PATH}/bus.cpp
-        ../common/plug/io/iointerface.h
-        ../common/plug/interfacebase.h
-        ../common/plug/interfacebase.cpp
+        # 公共接口类（InterfaceBase / PageBase / IOInterface ...）统一由 plugcommon.dll 提供
         # ---- 进程内消息总线（nng + JSON，iomsg.h 为 header-only，无需 .pb.cc）----
         ${BUS_PATH}/iomsg.h
         ${BUS_PATH}/iobusmanager.cpp
 )
+
+# 链接公共接口库，并把 plugcommon.dll 拷到 app.exe 同目录
+plug_target_link_common(${APP_NAME})
 
 target_link_libraries(${APP_NAME}
         Qt${QT_VERSION_MAJOR}::Core
@@ -37,7 +38,6 @@ target_link_libraries(${APP_NAME}
         QtNodes
         QtPropertyBrower
         mdb::mdb
-        ${IO_LIB}
         nng
 )
 target_include_directories(${APP_NAME}

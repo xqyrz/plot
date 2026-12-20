@@ -33,7 +33,7 @@ protected:
 private:
     void installWindowAgent();
     void loadStyleSheet(Theme theme);
-
+    void showConfig();
     Theme currentTheme{};
 
     QWK::WidgetWindowAgent *windowAgent;

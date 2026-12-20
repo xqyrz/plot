@@ -8,35 +8,18 @@
 #include "interfacecommon.h"
 #include "bus/msgbus.h"
 
-// InterfaceBase 被多个插件 DLL 各自编译，因此导出必须“按目标”显式开启：
-//   INTERFACEBASE_EXPORTS   -> 由导出它的 DLL(plotpage) 定义，声明为 dllexport
-//   INTERFACEBASE_DLL_IMPORT-> 由链接该 DLL 的消费方(如 opencvTest) 定义，声明为 dllimport
-//   两者都未定义时保持原状（内部符号），避免其他插件库编译报错
-#if defined(INTERFACEBASE_EXPORTS)
-#  define INTERFACEBASE_EXPORT Q_DECL_EXPORT
-#elif defined(INTERFACEBASE_DLL_IMPORT)
-#  define INTERFACEBASE_EXPORT Q_DECL_IMPORT
-#else
-#  define INTERFACEBASE_EXPORT
-#endif
+// InterfaceBase 等公共接口类统一由 plugcommon 共享库导出，
+// 全工程（app + 各插件）只保留一份 staticMetaObject 与 vtable。
+// plugcommon 自身编译时定义 PLUGCOMMON_LIBRARY，其余目标自动为 dllimport。
+#include "plugcommon_export.h"
 
-class INTERFACEBASE_EXPORT InterfaceBase : public QObject {
+class PLUGCOMMON_EXPORT InterfaceBase : public QObject {
     Q_OBJECT
 public:
     typedef enum
     {
         IOOBJS
     }KEYS;
-    inline static const char* const keyStr(const KEYS key)
-    {
-        switch (key)
-        {
-        case IOOBJS:return "IOOBJS";
-            default:Q_ASSERT(1);
-        }
-        return nullptr;
-    }
-
     InterfaceBase(QString head="interface/defalut", QObject* parent=nullptr);
     virtual ~InterfaceBase()
     {
@@ -97,5 +80,7 @@ protected:
     QList<PLUG::OutputType> m_outputPorts;
     msgbus::BusClient m_client;
     const QString topicHead;
+    // 消息总线客户端（REQ 主动获取 + SUB 订阅变更）
+    msgbus::BusClient m_busClient;
 };
 #endif //INTERFACEBASE_H

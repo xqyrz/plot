@@ -7,7 +7,7 @@
 #include <QObject>
 #include "../interfacebase.h"
 #include "../io/iointerface.h"
-class IOAPPInterface:public InterfaceBase
+class PLUGCOMMON_EXPORT IOAPPInterface:public InterfaceBase
 {
     Q_OBJECT
 public:

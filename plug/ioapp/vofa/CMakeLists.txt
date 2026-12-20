@@ -8,11 +8,12 @@ file(GLOB_RECURSE SRC_FILES
 
 )
 add_library(${VOFA_APP} SHARED
-        ${PlugBase_SRC_FILES}
-        ${IOAPP_SRC_FILES}
         ${SRC_FILES}
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
 )
+
+# 公共接口类改由 plugcommon.dll 提供
+plug_target_link_common(${VOFA_APP})
 
 target_include_directories(${VOFA_APP}
         PUBLIC

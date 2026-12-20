@@ -12,7 +12,7 @@
 #include <utility>
 #include "../interfacebase.h"
 #include "bus/iobusmanager.h"
-class  IOInterface:public InterfaceBase
+class PLUGCOMMON_EXPORT IOInterface:public InterfaceBase
 {
     Q_OBJECT
 public:
@@ -143,7 +143,8 @@ private:
 //    Q_OBJECT
 //
 //};
-
+Q_DECLARE_METATYPE(IOInterface*)
+Q_DECLARE_METATYPE(QList<IOInterface*>)
 QT_BEGIN_NAMESPACE
 #define IOInterface_Id "IO.Plugin.Base"
 Q_DECLARE_INTERFACE(IOInterface, IOInterface_Id);

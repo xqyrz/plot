@@ -1,9 +1,7 @@
-﻿cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.16)
 project(axfpage VERSION 0.1 LANGUAGES CXX)
 
 add_library(${PROJECT_NAME} SHARED
-        ${PlugBase_SRC_FILES}
-        ${PAGE_SRC_FILES}
         ${CMAKE_SOURCE_DIR}/common/bus/iomsg.h
         axftree.h
         axftree.cpp
@@ -16,6 +14,9 @@ add_library(${PROJECT_NAME} SHARED
         Axfui.ui
 
 )
+
+# 公共接口类改由 plugcommon.dll 提供
+plug_target_link_common(${PROJECT_NAME})
 
 target_include_directories(${PROJECT_NAME}
         PUBLIC
@@ -40,8 +41,6 @@ install(TARGETS ${PROJECT_NAME}
 
 
 add_executable(${PROJECT_NAME}test
-        ${PlugBase_SRC_FILES}
-        ${PAGE_SRC_FILES}
         axftree.h
         axftree.cpp
         axfmodel.h
@@ -59,6 +58,7 @@ target_link_libraries(${PROJECT_NAME}test
         dwarfapp::dwarfapp
         nng
 )
+plug_target_link_common(${PROJECT_NAME}test)
 install(TARGETS ${PROJECT_NAME}test
         ARCHIVE DESTINATION bin     # 静态库 (.a / .lib)
         LIBRARY DESTINATION bin     # 共享库 (.so / .dll)

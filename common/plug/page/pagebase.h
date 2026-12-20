@@ -1,4 +1,4 @@
-﻿//
+//
 // Created by 25137 on 26-2-10.
 //
 
@@ -8,7 +8,7 @@
 #include "../interfacebase.h"
 #include <QDebug>
 
-class PageBase:public InterfaceBase {
+class PLUGCOMMON_EXPORT PageBase:public InterfaceBase {
 Q_OBJECT
 
 public:
