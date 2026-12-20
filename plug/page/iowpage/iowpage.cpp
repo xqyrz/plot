@@ -47,12 +47,11 @@ IOWPage::IOWPage(QWidget *parent) :
     connect(m_ui->devOpen,&QPushButton::clicked,
         this,&IOWPage::on_devOpen_clicked);
 
-    // ==== 接入进程内消息总线（topic pub/sub）====
-    m_busClient.start();
+
     // 订阅状态与列表事件：SUB 线程只置脏标志，不直接访问 UI
     subscribeTpices.append(
     m_busClient.subscribe(InterfaceBase::listTopic().toStdString(), [this](const std::string& str, const QJsonObject& obj) {
-       qDebug()<<QString::fromStdString(str)<<obj;
+      //qDebug()<<QString::fromStdString(str)<<obj;
         auto io = obj.value("plug").toArray();
         QList<IOInterface*> io_s;
         for (const auto& var:io)
@@ -160,7 +159,7 @@ void IOWPage::setIOobjs(const QList<IOInterface*>& _objs){
 
     m_ioObjs = _objs;
 
-    QMetaObject::invokeMethod(this, "upDateIOobj", Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, "upDateIOobj", Qt::BlockingQueuedConnection);
 }
 void IOWPage::upDateIOobj()
 {
@@ -169,9 +168,9 @@ void IOWPage::upDateIOobj()
         old_io = m_ui->ioobj->currentText();
     }
     m_ui->ioobj->clear();
-    for (auto & var:m_ioObjs)
+    for (auto  var:m_ioObjs)
     {
-        m_ui->ioobj->addItem(var->getName(),reinterpret_cast<qlonglong>(var));
+        m_ui->ioobj->addItem(var->getName(),(qlonglong)(var));
     }
 
     m_ui->ioobj->setCurrentText(old_io);

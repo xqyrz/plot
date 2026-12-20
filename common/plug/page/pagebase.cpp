@@ -8,6 +8,8 @@
 PageBase::PageBase(QWidget* parent):InterfaceBase("page",parent)
 {
     m_type =  PageBaseEnum;
+    // ==== 接入进程内消息总线（topic pub/sub）====
+    m_busClient.start();
     ui()->setParent(parent);
 }
 PageBase::~PageBase()

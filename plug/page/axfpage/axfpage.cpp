@@ -24,7 +24,7 @@ AxfPage::AxfPage(QWidget* parent):
             const auto raw = static_cast<qint64>(obj.value("id").toDouble());
             if ( auto jlinkIo = reinterpret_cast<IOInterface*>(static_cast<uintptr_t>(raw)))
             {
-                if (jlinkIo->getName() == "ajink")
+                if (jlinkIo->getName() == "aJlinkArm")
                 {
                     io_s.append(jlinkIo);
                 }
