@@ -5,7 +5,7 @@
 #include "pagebase.h"
 #include <QWidget>
 
-PageBase::PageBase(QWidget* parent):InterfaceBase("page",parent)
+PageBase::PageBase(QWidget* parent):InterfaceBase("page",0,parent)
 {
     m_type =  PageBaseEnum;
     // ==== 接入进程内消息总线（topic pub/sub）====

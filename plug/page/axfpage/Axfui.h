@@ -7,6 +7,7 @@
 
 #include <QWidget>
 #include <QComboBox>
+#include <QStandardPaths>
 #include "axfmodel.h"
 QT_BEGIN_NAMESPACE
 namespace Ui
@@ -25,6 +26,7 @@ public:
     explicit AxfUI(QWidget* parent = nullptr);
     ~AxfUI() override;
     QComboBox* jlinkdev();
+    AxfModel* model();
     const QVector<AxfMemorySegment> & memory(){return m_memory;}
 private slots:
     void on_key_textChanged();
@@ -36,6 +38,9 @@ private:
     AxfTree* m_tree;
 private:
     QVector<AxfMemorySegment> m_memory;
+    const QString axfConfig = QStandardPaths::writableLocation(
+                QStandardPaths::AppConfigLocation
+            )+"/axf.json";
 };
 
 

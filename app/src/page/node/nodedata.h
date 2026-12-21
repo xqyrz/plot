@@ -22,7 +22,8 @@ public:
     IN_IO_RX,
     IN_APP_TX,
     IN_APP_RX,
-    IN_APP_SIGNAL
+    IN_APP_SIGNAL,
+    IN_Memory
 };
   Q_ENUM(InputType)        // 注册枚举到元对象系统
 
@@ -32,6 +33,7 @@ public:
     OUT_APP_TX,
     OUT_APP_RX,
     OUT_APP_SIGNAL,
+    OUT_Memory
 };
   Q_ENUM(OutputType)      // 注册枚举到元对象系统
 

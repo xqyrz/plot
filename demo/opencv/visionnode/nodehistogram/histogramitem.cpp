@@ -18,7 +18,6 @@ QWidget(parent)
     ui->num->setVisible(false);
    layout()->addWidget(plot->ui());
     plot->onlyPlot(true);
-    plot->setZero(0);
 }
 
 HistogramItem::~HistogramItem() { delete ui; }

@@ -10,7 +10,6 @@ int main(int argc, char *argv[])
 
     PlotView w;
     w.onlyPlot(true);
-    w.setZero(0);
     QList<PLUG::_SIGNALS> d;
     PLUG::_SIGNALS s;
     s.name ="value";

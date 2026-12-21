@@ -5,7 +5,7 @@
 #include "interfacebase.h"
 #include <QDebug>
 #include "../../../common/bus/iobusmanager.h"
-InterfaceBase::InterfaceBase(QString head,QObject* parent):QObject(parent),topicHead(head)
+InterfaceBase::InterfaceBase(QString head,int _id,QObject* parent):QObject(parent),topicHead(head),id(_id)
 {
     m_client.start();
 
@@ -19,6 +19,7 @@ const char* InterfaceBase::getSignal(PLUG::OutputType index) const
     case PLUG::OutputType::OUT_APP_TX:return SIGNAL(signals_OUT_APP_TX(const PLUG::Frame&));
     case PLUG::OutputType::OUT_APP_RX:return SIGNAL(signals_OUT_APP_RX(const PLUG::Frame&));
     case PLUG::OutputType::OUT_APP_SIGNAL:return SIGNAL(signals_OUT_APP_SIGNAL(const QList<PLUG::_SIGNALS>&));
+    case PLUG::OutputType::OUT_Memory:return SIGNAL(signals_OUT_Memory(const QVector<AxfMemorySegment>&));
     default:
         Q_ASSERT(1);
     }
@@ -35,6 +36,7 @@ const char* InterfaceBase::getSlot(PLUG::InputType index) const
     case PLUG::InputType::IN_APP_TX:return SLOT(slots_IN_APP_TX(const PLUG::Frame&));
     case PLUG::InputType::IN_APP_RX:return SLOT(slots_IN_APP_RX(const PLUG::Frame&));
     case PLUG::InputType::IN_APP_SIGNAL:return SLOT(slots_IN_APP_SIGNAL(const QList<PLUG::_SIGNALS>&));
+    case PLUG::InputType::IN_Memory:return SLOT(slots_IN_Memory(const QVector<AxfMemorySegment>&));
     default:
         Q_ASSERT(1);
     }
@@ -63,4 +65,9 @@ void InterfaceBase::slots_IN_APP_RX(const PLUG::Frame& frame)
 void InterfaceBase::slots_IN_APP_SIGNAL(const QList<PLUG::_SIGNALS>& _signals)
 {
     emit signals_OUT_APP_SIGNAL(_signals);
+}
+
+void InterfaceBase::slots_IN_Memory(const QVector<AxfMemorySegment>& memory)
+{
+    emit signals_OUT_Memory(memory);
 }

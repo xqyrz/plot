@@ -5,6 +5,7 @@ AJLinkArm::AJLinkArm(PLUG::Config config, QObject* parent)
     :IOInterface("aJlinkArm", config)
     ,_handle(new JlinkARM())
 {
+    m_outputPorts<<PLUG::OutputType::OUT_Memory;
     qDebug()<<"version:"<<_handle->jlinkGetDLLVersionFunc();
     addCallback(0,[this](const PLUG::Frame& frame)
         {
@@ -152,12 +153,17 @@ void AJLinkArm::do_read()
             static_cast<unsigned int>(seg.start()),
             static_cast<int>(buf.size()),
             buf.data());
-        qDebug()<<seg.start()<<seg.data();
+       // qDebug()<<seg.start()<<seg.data();
         if (ret != 0) {
             qWarning() << "AJLinkArm read memory failed at 0x"
                        << QString::number(seg.start(), 16)
                        << "size" << buf.size() << "err" << ret;
         }
+    }
+    if (readMemory.size())
+    {
+        emit signals_OUT_Memory(readMemory);
+        //m_client.publish()
     }
 }
 

@@ -19,7 +19,8 @@ namespace PLUG{
         IN_IO_RX,
         IN_APP_TX,
         IN_APP_RX,
-        IN_APP_SIGNAL
+        IN_APP_SIGNAL,
+        IN_Memory
     };
 
     enum class OutputType {        // 更好的命名
@@ -28,6 +29,7 @@ namespace PLUG{
         OUT_APP_TX,
         OUT_APP_RX,
         OUT_APP_SIGNAL,
+        OUT_Memory
     };
 
     enum class  Type
@@ -88,10 +90,8 @@ namespace PLUG{
                 uint16_t res:16;
                 uint16_t type:16;
                 uint32_t id:32;
-
-
             } ID;
-            uint64_t id;
+            quint64 id;
         };
         double time;
         double dTime;

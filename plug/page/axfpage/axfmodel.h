@@ -89,6 +89,15 @@ public:
     AxfResolvedValue resolveNode(AxfNode* node, const AxfMemoryImage& image,
                                  const QString& childPath = QString()) const;
 
+    // ===== 原始内存块 -> 具名值 =====
+    // 输入一段从 addr 开始的连续数据，按模型中变量的地址/类型解析出「名字 + 值」。
+    // 只返回完整落在 [addr, addr + data.size()) 内的叶子节点
+    // （标量变量 / 结构体成员 / 数组元素）；结果按地址升序，同地址按 size 升序，
+    // 避免结构体整体与其成员重复输出。
+    QVector<AxfResolvedValue> resolveMemory(uint64_t addr, const QByteArray& data) const;
+    // 便捷重载：直接传内存段
+    QVector<AxfResolvedValue> resolveMemory(const AxfMemorySegment& seg) const;
+
     // ===== 勾选节点 -> 内存段 =====
     // 把一批节点按各自 address/size 从镜像中读出字节，逐节点生成一个内存段。
     // 镜像中读不到数据的节点会被跳过；若 failed 非空，记录这些节点。
@@ -129,8 +138,23 @@ public:
     // 生成节点完整路径名（父链 + 自身）
     static QString nodePath(const AxfNode* node);
 
+    // ===== 勾选项配置导入 / 导出（JSON）=====
+    // 这里"选中项"指 Select 列被勾选的叶子节点（checkedNodes()）。
+    // 每条记录保存 path / type / address / size，重新加载 AXF 后可按路径或地址恢复。
+    // 返回写入的条目数；失败返回 -1，原因写入 error。
+    int exportChecked(const QString& filePath, QString* error = nullptr) const;
+    // 从 JSON 配置恢复勾选状态：默认先清空当前勾选，再按配置逐项匹配。
+    // 匹配规则：优先 path，找不到再用 address + size 兜底。
+    // 返回成功恢复的条目数；文件/解析失败返回 -1，原因写入 error。
+    int importChecked(const QString& filePath, bool clearExisting = true,
+                      QString* error = nullptr);
+
 private:
     AxfNode* nodeForIndex(const QModelIndex& index) const;
+    // 由节点反查模型索引（考虑过滤后只遍历可见子节点）
+    QModelIndex indexForNode(AxfNode* node) const;
+    // 修改勾选状态并发出 dataChanged，视图即时刷新
+    void setNodeChecked(AxfNode* node, bool checked);
     void clearNodes();
     void rebuild();
 
@@ -147,6 +171,7 @@ private:
     AxfNode*     m_root;
     QStringList  _header;
     QList<QString>      m_filterTexts;   // 过滤文本（空=不过滤）
+    QString      m_axfPath;              // 当前 AXF 文件路径，写入配置便于追溯
 };
 
 #endif //AXF_PLOTMODEL_H

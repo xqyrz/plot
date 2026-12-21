@@ -93,7 +93,7 @@ struct AXFMEMORY_API AxfResolvedValue
     quint64   address = 0;
     quint64   size = 0;
     QByteArray rawBytes;    // 原始字节（小端顺序，与镜像一致）
-    QString   value;        // 解析成有意义的值（十进制/十六进制/浮点/字符）
+    double   value;        // 解析成有意义的值（十进制/十六进制/浮点/字符）
     Status    status = Status::InvalidNode;
     QString   message;      // 失败或附加说明
 };

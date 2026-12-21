@@ -13,7 +13,7 @@
 #include "plottree.h"
 #include "plotcustom.h"
 PlotView::PlotView(QWidget* parent) :
-    PageBase(parent), zero(QDateTime::currentDateTime().toMSecsSinceEpoch()/1000.0), _graphView(new PlotCustom(ui())),
+    PageBase(parent), _graphView(new PlotCustom(ui())),
     _treeView(new PlotTree(ui())), _toolBar(new QToolBar(ui())), _modleComboBox(new QComboBox(ui())),
     _xSpinBox(new QSpinBox(ui())), _xCheckBox(new QCheckBox(ui())), _model(new PlotModel(ui()))
 {
@@ -150,10 +150,10 @@ void PlotView::addSignalData(const PLUG::_SIGNALS& _signal)
         fre_node->plotData->setVisible(false);
         node->plotData->setVisible(true);
     }
-    node->plotData->getData()->add(QCPGraphData((_signal.time  - zero), _signal.value));
+    node->plotData->getData()->add(QCPGraphData((_signal.time), _signal.value));
     auto fre_node = _model->getNode(_signal.id|2);
     fre_node->plotData->getData()->add(
-        QCPGraphData((_signal.time  - zero)
+        QCPGraphData((_signal.time )
             ,node->plotData->getFreq()
             )
         );
@@ -186,6 +186,12 @@ void PlotView::_addSignalData(const QList<PLUG::_SIGNALS>& _signals)
         addSignalData(s);
     }
 }
+
+void PlotView::slots_IN_APP_SIGNAL(const QList<PLUG::_SIGNALS>& list)
+{
+	_addSignalData(list);
+}
+
 const char* PlotView::getSignal(int index) const
 {
     return nullptr;

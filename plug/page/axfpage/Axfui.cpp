@@ -19,6 +19,7 @@ QWidget(parent)
 {
     ui->setupUi(this);
     layout()->addWidget(m_tree);
+    m_tree->model()->importChecked(axfConfig);
 }
 
 AxfUI::~AxfUI() { delete ui; }
@@ -26,6 +27,11 @@ AxfUI::~AxfUI() { delete ui; }
 QComboBox* AxfUI::jlinkdev()
 {
     return ui->jlinkdev;
+}
+
+AxfModel* AxfUI::model()
+{
+    return m_tree->model();
 }
 
 void AxfUI::on_key_textChanged()
@@ -39,5 +45,6 @@ void AxfUI::on_key_textChanged()
 void AxfUI::on_setBtn_clicked()
 {
     m_memory =   m_tree->model()->checkedSegmentsFromValues();
+    m_tree->model()->exportChecked(axfConfig);
     emit configJlink();
 }

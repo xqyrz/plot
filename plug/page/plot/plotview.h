@@ -42,7 +42,6 @@ public:
     void onlyPlot(bool show);
     const char* getSignal(int index) const;
     const char* getSlot(int index) const;
-    void setZero(double _zero) { zero = _zero; };
     void showPlot(uint32_t id,bool flag);
  private:
 
@@ -59,6 +58,7 @@ public slots:
     void setCurrentPlot(int type,const QCPLayerable * item);
     void enupRang();
     void _addSignalData(const QList<PLUG::_SIGNALS>& _signals);
+     void slots_IN_APP_SIGNAL(const QList<PLUG::_SIGNALS>&) override;
 private slots:
     void setPlotType(int type);
 
@@ -74,7 +74,7 @@ private:
 
     QPointer<PlotModel> _model;
     int plotType;
-    double zero=0;
+   // double zero=0;
     static  PlotView* m_plotView;
     QSplitter * m_splitter;
 private:

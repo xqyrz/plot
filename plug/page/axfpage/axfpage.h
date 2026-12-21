@@ -18,6 +18,7 @@ public:
     ~AxfPage() override{};
 public slots:
     void upDateIOobj();
+     void slots_IN_Memory(const QVector<AxfMemorySegment>&) override;
 private:
     void _setJlinkobjs( QList<IOInterface*>);
     AxfUI* aui();

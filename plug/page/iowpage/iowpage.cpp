@@ -41,7 +41,7 @@ IOWPage::IOWPage(QWidget *parent) :
     m_ui->textBrowser->setWordWrapMode(QTextOption::WrapAnywhere);
 
     QSettings set;
-    old_io =  set.value("IOWPage/io").toString();
+    old_io =  set.value("IOWPage/iodev").toString();
     connect(m_ui->ioobj,QOverload<int>::of(&QComboBox::currentIndexChanged),
     this,&IOWPage::on_ioobj_currentIndexChanged);
     connect(m_ui->devOpen,&QPushButton::clicked,
@@ -173,7 +173,7 @@ void IOWPage::upDateIOobj()
 {
     if (m_ui->ioobj->count() &&m_ui->ioobj->currentIndex()>=0)
     {
-        old_io = m_ui->ioobj->currentText();
+       // old_io = m_ui->ioobj->currentText();
     }
     m_ui->ioobj->clear();
     for (auto  var:m_ioObjs)
@@ -236,8 +236,7 @@ void IOWPage::ioStatusChanged()
 }
 void IOWPage::on_ioobj_currentIndexChanged(int index)
 {
-    QSettings set;
-    set.setValue("IOWPage/io",m_ui->ioobj->currentText());
+
     if ( m_ui->ioobj->currentIndex()>=0)
     {
         if (auto io =reinterpret_cast<IOInterface*>(static_cast<uintptr_t>( m_ui->ioobj->currentData().toLongLong())))
@@ -259,9 +258,10 @@ void IOWPage::on_ioobj_currentIndexChanged(int index)
                 m_ui->port->setCurrentIndex(0);
             }
             QString name = io->getName();
-            qDebug()<<name<<IOInterface::statusTopic((qlonglong)io);
+            //qDebug()<<name<<IOInterface::statusTopic((qlonglong)io);
             if (io->getName() == "aport")
             {
+                QSettings set;
                 QString key = QString("IOWPage/iodev/%1/").arg(io->getName());
                 m_ui->port->setCurrentText(set.value(key+"port",m_ui->port->currentText()).toString());
                 m_ui->baud->setCurrentText(set.value(key+"baud","9600").toString());
@@ -274,6 +274,7 @@ void IOWPage::on_ioobj_currentIndexChanged(int index)
                 ,[this,name](const std::string& topic, const QJsonObject& payload)
             {
                     QSettings set;
+                    set.setValue("IOWPage/iodev",m_ui->ioobj->currentText());
                     if (name == "aport")
                     {
                         QString key = QString("IOWPage/iodev/%1/").arg(name);

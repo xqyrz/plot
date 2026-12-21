@@ -97,6 +97,7 @@ ManageInterface::ManageInterface(QObject* parent):
 QObject(parent)
 
 {
+    //NODE:XIONG 加载插件
     startTimer(500);
     QDir dir(QCoreApplication::applicationDirPath());
     dir.cdUp();
