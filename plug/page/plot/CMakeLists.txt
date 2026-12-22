@@ -67,3 +67,14 @@ target_link_libraries(${PROJECT_NAME}Test
 set_target_properties(${PROJECT_NAME}Test PROPERTIES
     VS_DEBUGGER_ENVIRONMENT "PATH=${QT_DLL_PATH};%PATH%"
 )
+
+# 编译时生成时间字符串
+string(TIMESTAMP BUILD_TIMESTAMP "%Y-%m-%d %H:%M:%S")
+
+# 生成metadata.json，里面增加build_time字段
+# PROJECT_NAME 为 plotpage，元数据文件名为 plot.json
+configure_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/plot.in.json
+        ${CMAKE_CURRENT_SOURCE_DIR}/plot.json
+        @ONLY
+)

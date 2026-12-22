@@ -39,3 +39,13 @@ install(TARGETS ${JLINKARM}
 install(FILES ${HEAD_FILES}
         DESTINATION include/${JLINKARM}
 )
+
+# 编译时生成时间字符串
+string(TIMESTAMP BUILD_TIMESTAMP "%Y-%m-%d %H:%M:%S")
+
+# 生成metadata.json，里面增加build_time字段
+configure_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.in.json
+        ${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.json
+        @ONLY
+)
