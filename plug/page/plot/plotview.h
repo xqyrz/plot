@@ -4,6 +4,8 @@
 
 #ifndef PLOTVIEW_H
 #define PLOTVIEW_H
+#include <QElapsedTimer>
+#include <QList>
 #include <QPointer>
 #include <QWidget>
 #include "../../../common/plug/interfacebase.h"
@@ -38,6 +40,18 @@ public:
     void expandAll()const;
     void clear();
     int getPlotType() const{return plotType;}
+    void setMaxPoints(int maxPoints);   // 设置全局默认每路信号数据量上限
+    int maxPoints() const;
+    // 参考线与标签配置
+    void setRefsVisible(bool labels, bool vertical, bool horizontal);
+    void setVerticalRefs(double x1, double x2);
+    void setHorizontalRefs(double y1, double y2);
+    double verticalRefDelta() const;
+    double horizontalRefDelta() const;
+    void setDxLimit(double limit);
+    void setDyLimit(double limit);
+    double dxLimit() const;
+    double dyLimit() const;
     void addSignalData(const PLUG::_SIGNALS& _signal);
     void onlyPlot(bool show);
     const char* getSignal(int index) const;
@@ -61,6 +75,13 @@ public slots:
      void slots_IN_APP_SIGNAL(const QList<PLUG::_SIGNALS>&) override;
 private slots:
     void setPlotType(int type);
+    void showTreeContextMenu(const QPoint& pos);
+    void handleClearSignalRequest(const QCPGraph* graph);
+    void handleDeleteSignalRequest(const QCPGraph* graph);
+
+private:
+    void clearSignalNodes(const QList<TreeNode*>& nodes);
+    void deleteSignalNodes(const QList<TreeNode*>& nodes);
 
 signals:
     void plotTypeChanged(int type);
@@ -77,6 +98,7 @@ private:
    // double zero=0;
     static  PlotView* m_plotView;
     QSplitter * m_splitter;
+    QElapsedTimer m_treeRefreshTimer;   // 限频刷新树视图的“数据/频率”列
 private:
     Q_PROPERTY(int plotType READ getPlotType WRITE setPlotType)
 };

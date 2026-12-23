@@ -15,7 +15,7 @@ double PlotData::getFreq() const
     if (_data.isNull()) {
         return -1;
     }
-    if (_data->size()>2) {
+    if (_data->size() >= 2) {
         return _data->at(_data->size()-1)->key -_data->at(_data->size()-2)->key;
     }
     else {
@@ -42,7 +42,8 @@ void PlotData::setVisible(bool flag) {
 }
 
 bool PlotData::operator==(const PlotData &other) {
-    if (other.getData()->isEmpty() || this->getData()->isEmpty()) {
+    if (other.getData().isNull() || this->getData().isNull()
+        || other.getData()->isEmpty() || this->getData()->isEmpty()) {
         return false;
     }
     return other.getData() == this->getData();

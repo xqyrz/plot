@@ -7,4 +7,7 @@
 PlotTree::PlotTree(QWidget *parent):
 QTreeView(parent){
     setMinimumWidth(200);
+    setContextMenuPolicy(Qt::CustomContextMenu);
+    setSelectionBehavior(QAbstractItemView::SelectRows);
+    setSelectionMode(QAbstractItemView::ExtendedSelection);
 }

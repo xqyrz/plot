@@ -5,8 +5,11 @@
 #ifndef PLOT_PLOTMODEL_H
 #define PLOT_PLOTMODEL_H
 #include <QAbstractItemModel>
+#include <QHash>
+#include <QIcon>
 #include <QPointer>
 #include "plotcommon.h"
+#include "plotsignal.h"
 #include "qcustomplot/qcustomplot.h"
 #include "plotdata.h"
 class TreeNode {
@@ -32,6 +35,13 @@ public:
     void append(TreeNode* node) {
        node->setparent(this);
         children.append(node);
+    }
+    void removeChild(TreeNode* node) {
+        const int row = children.indexOf(node);
+        if (row >= 0) {
+            children.removeAt(row);
+            node->setparent(nullptr);
+        }
     }
      TreeNode* const at(int i) const{
         if (i >= 0 && i < children.size())
@@ -62,9 +72,21 @@ public:
     QModelIndex index(int row, int column, const QModelIndex &parent = QModelIndex()) const override;
     bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) override;
      TreeNode*  root() const { return m_rootNode; }
-    const TreeNode* getPlot(  QSharedPointer<QCPGraphDataContainer>);
+    TreeNode* getPlot(  QSharedPointer<QCPGraphDataContainer>);
      TreeNode* getNode(uint64_t id) const;
     void clear();
+
+    // 底层信号仓库（数据与序号管理）
+    PLOT::SignalStore& signalStore() { return m_store; }
+    const PLOT::SignalStore& signalStore() const { return m_store; }
+
+    // TreeNode* -> QModelIndex（column 默认 0）
+    QModelIndex nodeToIndex(TreeNode* node, int column = 0) const;
+
+    // 清空某个信号节点的数据缓冲
+    bool clearPlotNode(TreeNode* node);
+    // 仅移除某个信号节点（不禁止后续自动生成）
+    bool removePlotNode(TreeNode* node);
 
     // 按 id 设置某个 PlotNode 的勾选状态（选中/未选中），成功返回 true
     bool setCheckedById(uint64_t id, bool checked);
@@ -74,8 +96,6 @@ public:
     int setAllChecked(bool checked);
 
 private:
-    // TreeNode* -> QModelIndex（column 默认 0）
-    QModelIndex nodeToIndex(TreeNode* node, int column = 0) const;
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
     int columnCount(const QModelIndex& parent = QModelIndex()) const override;
 
@@ -83,10 +103,14 @@ private:
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
     Qt::ItemFlags flags(const QModelIndex& index) const override;
-    int size();
+    int size() const;
+
+    void syncFromStore(uint64_t id);
+    void removeNodeById(uint64_t id);
 
 signals:
         void chekStatusChanged(QSharedPointer<PlotData>& data);
+        void structureChanged();   // 信号节点增删，通知绘图区重建
 public slots:
     TreeNode* add_plotData(const uint64_t id
         , QSharedPointer<QCPGraphDataContainer>& data
@@ -98,6 +122,9 @@ public slots:
 private:
     const QStringList _header = {"","名称","数据","频率"};
     TreeNode* m_rootNode;
+    QHash<uint64_t, TreeNode*> m_idToNode;   // id -> PlotNode，O(1) 查找
+    PLOT::SignalStore m_store;               // 数据层：唯一持有信号缓冲与 ID 规则
+    mutable QHash<QRgb, QIcon> m_colorIcons; // 颜色图标缓存
 };
 
 
