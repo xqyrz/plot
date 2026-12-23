@@ -17,3 +17,13 @@ cmake-build-*
 /lib/protobuf
 /.workbuddy/memory/*
 *.obj
+/plug/io/jlink/ajlinkarm.json
+/plug/io/asio/tcpclient/atcpclient.json
+/plug/io/asio/udp/audp.json
+/plug/page/iowpage/iowpage.json
+/plug/io/asio/port/port.json
+/plug/ioapp/selfapp/selfioapp.json
+/plug/ioapp/vofa/selfioapp.json
+/plug/page/plot/plot.json
+/plug/io/asio/tcpserver/atcpserver.json
+/plug/page/axfpage/axfpage.json

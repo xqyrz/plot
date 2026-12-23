@@ -11058,7 +11058,7 @@ void QCPScatterStyle::drawShape(QCPPainter *painter, double x, double y) const
   Creates a new QCPSelectionDecorator instance with default values
 */
 QCPSelectionDecorator::QCPSelectionDecorator() :
-  mPen(QColor(80, 80, 255), 2.5),
+  mPen(QColor(80, 80, 255), 1),
   mBrush(Qt::NoBrush),
   mUsedScatterProperties(QCPScatterStyle::spNone),
   mPlottable(nullptr)
