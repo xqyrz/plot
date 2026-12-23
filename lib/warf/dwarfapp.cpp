@@ -162,42 +162,94 @@ std::string arrayDims(Dwarf_Debug dbg, Dwarf_Die arrayDie, Dwarf_Error* err, int
     return dims;
 }
 
-// 成员偏移（DW_AT_data_member_location：unsigned 形式或 DW_OP_plus_uconst block）
-std::string memberOffset(Dwarf_Debug dbg, Dwarf_Die die, Dwarf_Error* err)
+// 解码 DWARF ULEB128 变长整数（最多 10 字节，超出视为非法）
+bool decodeUleb128(const unsigned char* data, size_t len, uint64_t* out)
+{
+    uint64_t value = 0;
+    unsigned shift = 0;
+    for (size_t i = 0; i < len && i < 10; ++i) {
+        const unsigned char b = data[i];
+        value |= static_cast<uint64_t>(b & 0x7f) << shift;
+        if ((b & 0x80) == 0) {
+            if (out) { *out = value; }
+            return true;
+        }
+        shift += 7;
+    }
+    return false;
+}
+
+// 解析 DW_AT_data_member_location 的常量字节偏移。
+// ARMCC/Keil 生成的 DWARF 用 DW_FORM_block1 + DW_OP_plus_uconst <ULEB128>，
+// 偏移 >= 128 时 ULEB128 占多个字节（例如 MC.SPLL 的 720 = 0x23 d0 05）。
+bool evalMemberOffset(Dwarf_Debug dbg, Dwarf_Die die, Dwarf_Error* err,
+                      uint64_t* out)
 {
     Dwarf_Attribute a = nullptr;
     if (dwarf_attr(die, DW_AT_data_member_location, &a, err) != DW_DLV_OK || !a) {
-        return std::string();
+        return false;
     }
     Dwarf_Half form = 0;
     dwarf_whatform(a, &form, err);
-    std::string r;
-    Dwarf_Unsigned val = 0;
+    bool ok = false;
+    uint64_t val = 0;
     if (form == DW_FORM_data1 || form == DW_FORM_data2
         || form == DW_FORM_data4 || form == DW_FORM_data8
         || form == DW_FORM_udata || form == DW_FORM_sdata) {
-        if (dwarf_formudata(a, &val, err) == DW_DLV_OK) {
-            char buf[32];
-            std::snprintf(buf, sizeof(buf), "@0x%llx", (unsigned long long)val);
-            r = buf;
+        Dwarf_Unsigned v = 0;
+        if (dwarf_formudata(a, &v, err) == DW_DLV_OK) {
+            val = v;
+            ok = true;
         }
     } else if (form == DW_FORM_block || form == DW_FORM_block1
                || form == DW_FORM_block2 || form == DW_FORM_block4
                || form == DW_FORM_exprloc) {
         Dwarf_Block* blk = nullptr;
         if (dwarf_formblock(a, &blk, err) == DW_DLV_OK && blk
-            && blk->bl_len >= 2 && blk->bl_data) {
+            && blk->bl_len > 0 && blk->bl_data) {
             const unsigned char* p =
                 reinterpret_cast<const unsigned char*>(blk->bl_data);
-            if (p[0] == DW_OP_plus_uconst) {   // 0x23
-                char buf[32];
-                std::snprintf(buf, sizeof(buf), "@0x%llx", (unsigned long long)p[1]);
-                r = buf;
+            const size_t len = static_cast<size_t>(blk->bl_len);
+            if (p[0] == DW_OP_plus_uconst || p[0] == DW_OP_constu) {
+                ok = decodeUleb128(p + 1, len - 1, &val);
+            } else if (p[0] == DW_OP_const1u && len >= 2) {
+                val = p[1];
+                ok = true;
+            } else if (p[0] == DW_OP_const2u && len >= 3) {
+                val = static_cast<uint64_t>(p[1])
+                    | (static_cast<uint64_t>(p[2]) << 8);
+                ok = true;
+            } else if (p[0] == DW_OP_const4u && len >= 5) {
+                val = 0;
+                for (size_t i = 4; i >= 1; --i) {
+                    val = (val << 8) | p[i];
+                }
+                ok = true;
+            } else if (p[0] == DW_OP_const8u && len >= 9) {
+                val = 0;
+                for (size_t i = 8; i >= 1; --i) {
+                    val = (val << 8) | p[i];
+                }
+                ok = true;
             }
+            dwarf_dealloc(dbg, blk, DW_DLA_BLOCK);
         }
     }
     dwarf_dealloc_attribute(a);
-    return r;
+    if (ok && out) { *out = val; }
+    return ok;
+}
+
+// 成员偏移（DW_AT_data_member_location：unsigned 形式或常量表达式）
+std::string memberOffset(Dwarf_Debug dbg, Dwarf_Die die, Dwarf_Error* err)
+{
+    uint64_t val = 0;
+    if (!evalMemberOffset(dbg, die, err, &val)) {
+        return std::string();
+    }
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "@0x%llx", (unsigned long long)val);
+    return buf;
 }
 
 // 结构体/联合体成员："@0x0 u16 Version; @0x2 u16 ..."
@@ -554,11 +606,25 @@ uint64_t decodeGlobalAddress(Dwarf_Debug dbg, Dwarf_Die die, Dwarf_Error* err)
                 const unsigned char* p =
                     reinterpret_cast<const unsigned char*>(blk->bl_data);
                 if (p[0] == DW_OP_addr) {   // 0x03
-                    int n = static_cast<int>(blk->bl_len) - 1;   // 小端地址字节
-                    for (int i = n - 1; i >= 0; --i) {
-                        addr = (addr << 8) | p[1 + i];
+                    // 只取紧跟 DW_OP_addr 的目标地址字节（小端），不把后续
+                    // 表达式操作码混进高位；地址宽度取 ELF 头中的地址大小
+                    Dwarf_Half addrSize = 4;
+                    if (dwarf_get_address_size(dbg, &addrSize, err) != DW_DLV_OK
+                        || addrSize == 0 || addrSize > sizeof(uint64_t)) {
+                        addrSize = 4;
+                    }
+                    size_t n = static_cast<size_t>(blk->bl_len) - 1;
+                    if (n > addrSize) { n = addrSize; }
+                    for (size_t i = n; i > 0; --i) {
+                        addr = (addr << 8) | p[i];
                     }
                 }
+                dwarf_dealloc(dbg, blk, DW_DLA_BLOCK);
+            }
+        } else if (form == DW_FORM_addr) {
+            Dwarf_Addr a = 0;
+            if (dwarf_formaddr(attr, &a, err) == DW_DLV_OK) {
+                addr = a;
             }
         }
     }
@@ -679,34 +745,8 @@ uint64_t arrayElementCount(Dwarf_Debug dbg, Dwarf_Die arrayDie, Dwarf_Error* err
 // 取成员字节偏移（DW_AT_data_member_location）
 uint64_t memberByteOffset(Dwarf_Debug dbg, Dwarf_Die die, Dwarf_Error* err)
 {
-    Dwarf_Attribute a = nullptr;
-    if (dwarf_attr(die, DW_AT_data_member_location, &a, err) != DW_DLV_OK || !a) {
-        return 0;
-    }
-    Dwarf_Half form = 0;
-    dwarf_whatform(a, &form, err);
     uint64_t off = 0;
-    if (form == DW_FORM_data1 || form == DW_FORM_data2
-        || form == DW_FORM_data4 || form == DW_FORM_data8
-        || form == DW_FORM_udata || form == DW_FORM_sdata) {
-        Dwarf_Unsigned v = 0;
-        if (dwarf_formudata(a, &v, err) == DW_DLV_OK) {
-            off = v;
-        }
-    } else if (form == DW_FORM_block || form == DW_FORM_block1
-               || form == DW_FORM_block2 || form == DW_FORM_block4
-               || form == DW_FORM_exprloc) {
-        Dwarf_Block* blk = nullptr;
-        if (dwarf_formblock(a, &blk, err) == DW_DLV_OK && blk
-            && blk->bl_len >= 2 && blk->bl_data) {
-            const unsigned char* p =
-                reinterpret_cast<const unsigned char*>(blk->bl_data);
-            if (p[0] == DW_OP_plus_uconst) {   // 0x23
-                off = p[1];
-            }
-        }
-    }
-    dwarf_dealloc_attribute(a);
+    evalMemberOffset(dbg, die, err, &off);
     return off;
 }
 
