@@ -17,7 +17,7 @@
 #include <QString>
 #include <QMap>
 #include <cstdint>
-
+#include <QDateTime>
 // 单个连续内存段：[m_start, m_start + data.size())
 class AXFMEMORY_API AxfMemorySegment
 {
@@ -41,9 +41,12 @@ public:
     // 取本段中相对于 start 的偏移处字节
     uchar byteAt(quint64 address, bool* ok = nullptr) const;
 
+    void setDateTime(QDateTime& time){m_time = time;};
+    QDateTime time()const{return m_time;};
 private:
     quint64   m_start = 0;
     QByteArray m_data;
+    QDateTime m_time;
 };
 
 inline AxfMemorySegment::AxfMemorySegment(quint64 start, quint64 size)

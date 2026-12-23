@@ -81,7 +81,7 @@ void AxfPage::slots_IN_Memory(const QVector<AxfMemorySegment>& memory)
 {
     QList<PLUG::_SIGNALS> sigs;
     PLUG::_SIGNALS sig =getSignalData();
-   sig.time = zeroTime().msecsTo(QDateTime::currentDateTime())/1000.0;
+
    // qDebug()<<sig.time;
     for (auto &var:memory)
     {
@@ -89,6 +89,7 @@ void AxfPage::slots_IN_Memory(const QVector<AxfMemorySegment>& memory)
         for (auto& _sig:_sigs)
         {
             if (_sig.value > 4e9)continue;
+            sig.time = zeroTime().msecsTo(var.time())/1000.0;
             sig.value = _sig.value;
             sig.name = _sig.name.toStdString();
             sig.id = _sig.address;

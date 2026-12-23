@@ -726,7 +726,7 @@ int AxfModel::loadCheckedValues(const AxfMemoryImage& image, QVector<AxfNode*>* 
 {
     return loadValues(checkedNodes(), image, failed);
 }
-
+#include <QString>
 QVector<AxfMemorySegment> AxfModel::segmentsFromNodeValues(const QVector<AxfNode*>& nodes,
                                                            QVector<AxfNode*>* failed) const
 {
@@ -734,6 +734,7 @@ QVector<AxfMemorySegment> AxfModel::segmentsFromNodeValues(const QVector<AxfNode
     QVector<Item> items;
     items.reserve(nodes.size());
     for (AxfNode* node : nodes) {
+        qDebug()<<"node:"<<QString::number(node->address,16)<<node->name;
         const quint64 sz = node ? node->size : 0;
         if (!node  || sz == 0) {
             if (failed) failed->append(node);
